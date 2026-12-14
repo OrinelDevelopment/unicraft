@@ -3,7 +3,9 @@
 ## 2.1.0-dev · Unreleased
 
 - Clicking, dragging and scrolling now leave Minecraft movement and keyboard bindings active. A second mouse button no longer interrupts a drag.
-- Ctrl+T captures the targeted panel’s keyboard and shows a small indicator. Rebind the letter under Controls → Unicraft. Escape ends control and clears held input. The activation chord stays out of the guest. Ctrl+I, desktop mode and native consent remain available.
+- Ctrl+T captures the targeted panel’s keyboard and shows a small indicator. Rebind the letter under Controls → Unicraft. Escape ends control and clears held input. The activation chord stays out of the guest. Ctrl+I and desktop mode remain available.
+- Removed the in-world input confirmation dialog. macOS permission and target checks and the separate desktop-mode confirmation remain in effect.
+- Enlarged side and corner resize targets, including on frameless panels. VM and display panels scale without changing the source resolution.
 - Shift + middle-click stores and retrieves free-standing panels in client-side hotbar slots. Placement cancellation restores the binding.
 - Transparent pixels remain click-through when upload buffers are busy.
 - Panel uploads now use two reusable GPU-fenced buffers. VM frame reads tolerate truncated files and the helper handles closed pipes. Added guest key transitions and layout selection.

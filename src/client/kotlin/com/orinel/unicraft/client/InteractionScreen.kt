@@ -4,7 +4,6 @@ import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.Minecraft
 import net.minecraft.client.KeyMapping
 import net.minecraft.client.gui.GuiGraphicsExtractor
-import net.minecraft.client.gui.screens.ConfirmScreen
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.CharacterEvent
 import net.minecraft.client.input.KeyEvent
@@ -40,7 +39,7 @@ class InteractionScreen private constructor(val panel: Panel, private val captur
             private set
 
         // Opening the screen before vanilla dispatch lets MouseHandler own the original
-        // down, drag and release. A consent dialog must never receive the opening click.
+        // down, drag and release. The native session still validates the target and OS permissions.
         @JvmStatic fun direct(button: Int, shift: Boolean): Boolean {
             if (!Keys.ready || Placement.panel != null) return false
             val mc = Minecraft.getInstance()
@@ -67,30 +66,12 @@ class InteractionScreen private constructor(val panel: Panel, private val captur
 
         private fun request(panel: Panel, keyboard: Boolean) {
             val mc = Minecraft.getInstance()
-            val source = panel.source ?: return
+            if (panel.source == null) return
             if (!panel.texture.ready || NativeBridge.status(panel.slot) != 1) {
                 Placement.hint("Waiting for a live frame")
                 return
             }
-            // Guest input stays inside the virtual machine; it needs no macOS input consent.
-            if (panel.kind == SourceKind.VM) {
-                mc.gui.setScreen(InteractionScreen(panel, keyboard))
-                return
-            }
-            val target = if (panel.kind == SourceKind.DISPLAY)
-                "the windows of ${source.label.take(60)} under the Unicraft pointer (the real cursor does not move)"
-            else "${source.label.take(80)} (#${source.id})"
-            val consent = ConfirmScreen({ yes ->
-                val valid = panel in Desktop.all && source === panel.source
-                mc.gui.setScreen(if (yes && valid) InteractionScreen(panel, keyboard) else null)
-            },text("Allow input for this session?"),
-                text("Allow pointer input to $target. " +
-                    (if (keyboard) "Typing and shortcuts will also be sent. "
-                     else "Use ${Keys.label(Keys.keyboard)} to send typing and shortcuts. ") +
-                    "Requires Accessibility access. Esc or ${Keys.label(Keys.control)} stops control."),
-                text("Allow once"),text("Cancel"))
-            mc.gui.setScreen(consent)
-            consent.setDelay(10)
+            mc.gui.setScreen(InteractionScreen(panel, keyboard))
         }
     }
 
@@ -113,7 +94,8 @@ class InteractionScreen private constructor(val panel: Panel, private val captur
     private var anchor = Vec3.ZERO
     private var axisX = Vector3f()
     private var axisY = Vector3f()
-    private var startBounds = DoubleArray(4)
+    private var startBounds: DoubleArray? = null
+    private var scaleDrag: PanelScale? = null
     private var startPanel = Vec3.ZERO
     private var lastResize = 0L
     private var sentSize = DoubleArray(2)
@@ -251,7 +233,6 @@ class InteractionScreen private constructor(val panel: Panel, private val captur
         val point = first ?: Spatial.pick(event.x()/width, event.y()/height) ?: return true
         if (point.panel !== panel) {
             request(point.panel, false)
-            // Native targets always require fresh consent. Only a guest can open immediately.
             val next = active
             if (next != null && next.panel === point.panel) next.beginPress(point, ray, event, false)
             return true
@@ -267,15 +248,17 @@ class InteractionScreen private constructor(val panel: Panel, private val captur
         lastHit = point
         when (point.region) {
             Region.TITLE -> { gesture = Gesture.MOVE; press(point, ray) }
-            Region.EDGE -> if (panel.kind.resizable && event.isLeftMouse) {
-                val bounds = NativeBridge.bounds(panel.slot)
-                if (bounds != null && bounds[2] > 0) {
-                    gesture = Gesture.RESIZE
-                    press(point, ray)
-                    startBounds = bounds
-                    sentSize = doubleArrayOf(bounds[2], bounds[3])
-                    if (panel.density <= 0) panel.density = bounds[2] / panel.width
-                    resizing = point.edges
+            Region.EDGE -> if (event.isLeftMouse) {
+                gesture = Gesture.RESIZE
+                press(point, ray)
+                resizing = point.edges
+                lastResize = 0L
+                scaleDrag = PanelScale(panel, resizing)
+                startBounds = if (panel.kind.resizable) NativeBridge.bounds(panel.slot)
+                    ?.takeIf { it[2] > 0 && it[3] > 0 } else null
+                startBounds?.let {
+                    panel.density = it[2] / panel.width
+                    sentSize = doubleArrayOf(it[2], it[3])
                 }
             }
             else -> {
@@ -303,14 +286,19 @@ class InteractionScreen private constructor(val panel: Panel, private val captur
 
     /** Drag deltas in blocks → native points at the panel's density. Throttled to ~30 Hz. */
     private fun resize(ax: Double, ay: Double, final: Boolean) {
+        val bounds = startBounds
+        if (bounds == null) {
+            scaleDrag?.apply(ax, ay)
+            return
+        }
         val ppb = panel.density.takeIf { it > 0 } ?: return
         val e = resizing
-        val w = startBounds[2] + ppb * when {
+        val w = bounds[2] + ppb * when {
             e and Edges.RIGHT != 0 -> ax
             e and Edges.LEFT != 0 -> -ax
             else -> 0.0
         }
-        val h = startBounds[3] + ppb * when {
+        val h = bounds[3] + ppb * when {
             e and Edges.BOTTOM != 0 -> -ay
             e and Edges.TOP != 0 -> ay
             else -> 0.0
@@ -321,11 +309,21 @@ class InteractionScreen private constructor(val panel: Panel, private val captur
         lastResize = now
         sentSize = doubleArrayOf(w, h)
         val code = NativeBridge.manage(panel.slot, WindowOp.RESIZE.code, w, h, e and (Edges.LEFT or Edges.TOP))
-        if (code == -2) Placement.hint("Allow macOS Accessibility access to resize windows")
+        when (code) {
+            1 -> panel.syncNative(e)
+            -2 -> Placement.hint("Allow macOS Accessibility access to resize windows")
+            else -> {
+                // Fixed-size apps can still be scaled in the world.
+                startBounds = null
+                scaleDrag?.apply(ax, ay)
+            }
+        }
     }
 
     private fun finishResize() {
-        if (gesture == Gesture.RESIZE) panel.syncNative(resizing)
+        if (gesture == Gesture.RESIZE && startBounds != null) panel.syncNative(resizing)
+        scaleDrag = null
+        startBounds = null
         if (gesture == Gesture.MOVE || gesture == Gesture.RESIZE) Layouts.save()
         gesture = Gesture.NONE
         resizing = 0

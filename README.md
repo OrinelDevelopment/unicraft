@@ -32,7 +32,7 @@ Panels have an optional 3D frame with a title bar:
 
 - **Close**, **Minimize** and **Maximize** buttons act on the real macOS window.
 - Dragging the **title bar** moves the panel in its plane.
-- Dragging the **border** resizes the native window. The panel's world size follows, so text keeps its sharpness. Shift + scroll changes only the spatial scale.
+- Drag any **side or corner** with the left mouse button, even with frames hidden. Native windows resize through macOS. Displays, VMs and apps that reject resizing scale in the world with their aspect ratio intact. Block-mounted monitors keep their block size.
 - Overlapping panels keep a stacking order. The one you interact with comes to the front.
 
 ### Direct control
@@ -41,8 +41,8 @@ Aim at a live panel and **left-click, right-click or scroll**. The cursor moves 
 
 - **Ctrl+T** captures the keyboard for the panel under the pointer or crosshair. A small indicator appears in the upper right. Rebind the letter under Controls → Unicraft → Capture window keyboard. Ctrl stays required. Plain T opens chat outside capture.
 - **Esc** releases input and restores mouse look. During capture, Shift+Esc sends Escape to the target. **Ctrl+I** retains full control and also exits an existing session.
-- A VM receives the first press directly. A native window or display requires *Allow once*. The gesture that opens the consent prompt is never replayed. On a display, click a window to select the keyboard destination. The real cursor stays in place.
-- Clicking another panel starts a mouse-only session. Native targets require a new grant. Dragging past an edge stays captured by the original panel. Cross-app file transfers are unsupported.
+- The first click or scroll goes directly to the target when macOS permits it. On a display, click a window to select the keyboard destination. The real cursor stays in place.
+- Clicking another panel starts a mouse-only session. Dragging past an edge stays captured by the original panel. Cross-app file transfers are unsupported.
 
 ### Carry a window
 
@@ -102,7 +102,7 @@ Each machine runs in its own `UnicraftVM` process and stores its data under `~/L
 - Captured pixels never leave your Mac, and nothing is sent to other players.
 - Monitor and server configuration (source kind plus app, display or VM name) is stored in the world and visible to its players.
 - Layout files store geometry, capture preferences and an app, display or VM name, under `config/unicraft/`. They never store window titles, IDs, pixels, typed text or consent.
-- Input is off by default. Each control session needs explicit in-game consent and the host's Accessibility permission. Missing permission, failed checks, lost focus or a closed source end it. The mod never changes system permissions.
+- In-world input starts directly on interaction. Native input requires macOS Accessibility permission. Desktop mode retains its separate display confirmation. Missing permission, failed checks, lost focus or a closed source end it. The mod never changes system permissions.
 - macOS shows its own screen-recording indicator while capture runs.
 
 ## Development
