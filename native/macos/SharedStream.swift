@@ -16,7 +16,7 @@ protocol FrameSource: AnyObject {
 final class SharedStream: FrameSource, @unchecked Sendable {
   let frames = FrameBuffer()
   private let lock = NSLock()
-  private var pointer: UnsafeMutableRawPointer?
+  private let descriptor: Int32
   private var length = 0
   private var fps: Int32
   private var ended = false
@@ -32,11 +32,13 @@ final class SharedStream: FrameSource, @unchecked Sendable {
     let fd = open(path, O_RDONLY)
     guard fd >= 0 else { return nil }
     var info = stat()
-    guard fstat(fd, &info) == 0, info.st_size > 64 else { close(fd); return nil }
-    let map = mmap(nil, Int(info.st_size), PROT_READ, MAP_SHARED, fd, 0)
-    close(fd)
-    guard let map, map != MAP_FAILED, map.load(as: UInt32.self) == 0x46_4D_56_55 else { return nil }
-    pointer = map
+    var magic: UInt32 = 0
+    guard fstat(fd, &info) == 0, info.st_size > 64, info.st_size <= 64 + 7680 * 4320 * 4,
+          pread(fd, &magic, 4, 0) == 4, magic == 0x46_4D_56_55 else {
+      close(fd)
+      return nil
+    }
+    descriptor = fd
     length = Int(info.st_size)
     self.fps = fps
   }
@@ -62,38 +64,51 @@ final class SharedStream: FrameSource, @unchecked Sendable {
     return out
   }
 
+  // A helper can exit or truncate its output mid-read. pread reports a short read
+  // where an mmap access could raise SIGBUS inside the game process.
+  private func copy(_ pixels: CVPixelBuffer, _ w: Int, _ h: Int, _ stride: Int) -> Bool {
+    guard CVPixelBufferLockBaseAddress(pixels, []) == kCVReturnSuccess else { return false }
+    defer { CVPixelBufferUnlockBaseAddress(pixels, []) }
+    guard let dst = CVPixelBufferGetBaseAddress(pixels) else { return false }
+    let pitch = CVPixelBufferGetBytesPerRow(pixels)
+    if pitch == stride {
+      return pread(descriptor, dst, stride * h, 64) == stride * h
+    }
+    guard pitch >= w * 4 else { return false }
+    for row in 0..<h {
+      if pread(descriptor, dst + row * pitch, w * 4, off_t(64 + row * stride)) != w * 4 { return false }
+    }
+    return true
+  }
+
   func run() async {
     var last: UInt32 = 0
+    var header = [UInt32](repeating: 0, count: 5)
     while true {
       let interval = lock.withLock { ended ? -1 : 1.0 / Double(max(1, fps)) }
       if interval < 0 { return }
       try? await Task.sleep(for: .seconds(interval))
-      guard let base = pointer else { return }
-      let seq = base.load(fromByteOffset: 4, as: UInt32.self)
+      guard header.withUnsafeMutableBytes({ pread(descriptor, $0.baseAddress, 20, 0) }) == 20,
+            header[0] == 0x46_4D_56_55 else { break }
+      let seq = header[1]
       if seq == last || seq & 1 == 1 { continue }
-      OSMemoryBarrier()
-      let w = Int(base.load(fromByteOffset: 8, as: UInt32.self))
-      let h = Int(base.load(fromByteOffset: 12, as: UInt32.self))
-      let stride = Int(base.load(fromByteOffset: 16, as: UInt32.self))
-      guard w > 0, h > 0, stride >= w * 4, 64 + stride * h <= length, let pixels = buffer(w, h) else { continue }
-      CVPixelBufferLockBaseAddress(pixels, [])
-      let dst = CVPixelBufferGetBaseAddress(pixels)!
-      let dstStride = CVPixelBufferGetBytesPerRow(pixels)
-      for row in 0..<h {
-        memcpy(dst + row * dstStride, base + 64 + row * stride, w * 4)
-      }
-      CVPixelBufferUnlockBaseAddress(pixels, [])
-      OSMemoryBarrier()
-      // Discard if the writer started another frame during the copy.
-      if base.load(fromByteOffset: 4, as: UInt32.self) != seq { continue }
+      let w = Int(header[2]), h = Int(header[3]), stride = Int(header[4])
+      guard (1...7680).contains(w), (1...4320).contains(h), stride >= w * 4,
+            stride <= (length - 64) / h else { break }
+      guard let pixels = buffer(w,h) else { continue }
+      guard copy(pixels,w,h,stride) else { break }
+      var after: UInt32 = 0
+      guard pread(descriptor, &after, 4, 4) == 4 else { break }
+      if after != seq { continue }
       last = seq
       lock.withLock {
         if ended { return }
-        size = CGSize(width: w, height: h)
+        size = CGSize(width:w,height:h)
         frames.update(pixels)
         state = 1
       }
     }
+    lock.withLock { if !ended { ended = true; reason = 2; state = -1; frames.clear() } }
   }
 
   func stop() {
@@ -106,6 +121,6 @@ final class SharedStream: FrameSource, @unchecked Sendable {
   }
 
   deinit {
-    if let pointer { munmap(pointer, length) }
+    close(descriptor)
   }
 }

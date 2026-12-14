@@ -76,10 +76,10 @@ final class SharedFrames {
 }
 
 func emit(_ object: [String: Any]) {
-  guard let data = try? JSONSerialization.data(withJSONObject: object),
-    let line = String(data: data, encoding: .utf8)
+  guard let data = try? JSONSerialization.data(withJSONObject: object)
   else { return }
-  FileHandle.standardOutput.write((line + "\n").data(using: .utf8)!)
+  // An exited client closes stdout. Never throw an Objective-C exception on EPIPE.
+  try? FileHandle.standardOutput.write(contentsOf: data + Data([10]))
 }
 
 func fail(_ message: String) -> Never {
@@ -87,6 +87,7 @@ func fail(_ message: String) -> Never {
   exit(2)
 }
 
+signal(SIGPIPE, SIG_IGN)
 let directory = URL(fileURLWithPath: CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : ".")
 func loadConfig() -> Config {
   guard let raw = try? Data(contentsOf: directory.appendingPathComponent("vm.json")),
@@ -436,7 +437,6 @@ final class Host: NSObject, VZVirtualMachineDelegate, NSWindowDelegate {
 
 // A closed QMP socket or stdout pipe must surface as an error, not kill the helper
 // before it can report a clean guest shutdown.
-signal(SIGPIPE, SIG_IGN)
 let app = NSApplication.shared
 app.setActivationPolicy(.accessory)
 let host = Host()
@@ -459,20 +459,15 @@ func dispatch(_ line: String) {
   }
 }
 // Commands arrive on stdin; EOF means Unicraft went away, so stop the guest.
-FileHandle.standardInput.readabilityHandler = { handle in
-  let data = handle.availableData
-  if data.isEmpty {
-    // Unicraft went away: ask the guest to shut down, then force it after 20 seconds.
-    DispatchQueue.main.async {
-      dispatch("{\"op\":\"stop\"}")
-      DispatchQueue.main.asyncAfter(deadline: .now() + 20) { dispatch("{\"op\":\"kill\"}") }
-    }
-    handle.readabilityHandler = nil
-    return
+DispatchQueue.global(qos: .userInitiated).async {
+  // Pipe reads can split JSON, including UTF-8 characters and modifier releases.
+  while let line = readLine() {
+    DispatchQueue.main.async { dispatch(line) }
   }
-  for line in String(decoding: data, as: UTF8.self).split(separator: "\n") {
-    let text = String(line)
-    DispatchQueue.main.async { dispatch(text) }
+  DispatchQueue.main.async {
+    dispatch("{\"op\":\"reset\"}")
+    dispatch("{\"op\":\"stop\"}")
+    DispatchQueue.main.asyncAfter(deadline: .now() + 20) { dispatch("{\"op\":\"kill\"}") }
   }
 }
 app.run()

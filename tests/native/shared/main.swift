@@ -49,6 +49,9 @@ for _ in 0..<50 where !resized {
   resized = frameSize(0) == Int64(160) << 32 | 100
 }
 check(resized, "resize followed")
+check(truncate(path, 0) == 0, "simulate writer truncation")
+for _ in 0..<50 where status(0) >= 0 { try await Task.sleep(for: .milliseconds(20)) }
+check(status(0) == -1, "truncated framebuffer stopped without SIGBUS")
 sharedManager.close(0)
 check(status(0) == -1, "closed")
 print("shared passed")
