@@ -1,0 +1,22 @@
+[19:38:55] [Render thread/INFO] (unicraft) Started VM Alpine VZ (pid 15430)
+[19:38:55] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY create null start null
+[19:38:55] [unicraft-vm-Alpine VZ/INFO] (unicraft) VM Alpine VZ: running 
+[19:38:58] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY attach true
+[19:39:33] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY panel live true state running
+[19:39:53] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY screenshot guest
+[19:39:57] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY suspend true
+[19:39:58] [unicraft-vm-Alpine VZ/INFO] (unicraft) VM Alpine VZ: suspended 
+[19:39:58] [Render thread/INFO] (unicraft) VM Alpine VZ exited: suspended
+[19:39:58] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY after suspend state suspended saved true
+[19:39:58] [Render thread/INFO] (unicraft) Started VM Alpine VZ (pid 15590)
+[19:39:58] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY restart null
+[19:39:58] [unicraft-vm-Alpine VZ/INFO] (unicraft) VM Alpine VZ: running restored
+[19:40:03] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY after restore state running reattach true
+[19:40:09] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY screenshot restored
+[19:40:14] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY after poweroff state running running true
+[19:40:15] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY after poweroff state running running true
+[19:40:15] [unicraft-vm-Alpine VZ/INFO] (unicraft) VM Alpine VZ: stopped guest shut down
+[19:40:15] [Render thread/INFO] (unicraft) VM Alpine VZ exited: stopped
+[19:40:16] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY after poweroff state stopped running false
+[19:40:16] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY delete true
+[19:40:16] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY done

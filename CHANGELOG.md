@@ -30,6 +30,7 @@
   - QEMU key events are paced, so fast typing no longer drops keys.
   - The helper ignores SIGPIPE, so a guest `poweroff` reports as a clean stop.
   - x86 guests boot their ISO from an AHCI CD-ROM.
+  - Modifier keys reach Apple Virtualization guests through explicit flagsChanged events.
   - Closing Minecraft shuts guests down gracefully, then forces them after 20 s.
 
 ## 1.2.0 · 14 December 2026

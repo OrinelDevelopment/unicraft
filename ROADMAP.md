@@ -17,6 +17,5 @@ Each stage has a build and test gate. Local development targets Minecraft 26.4 a
 - Check multiple displays with different pixel densities and several multiplayer servers.
 - Expand app-specific input compatibility tests with consent.
 - Verify the OIT path visually, overlapping translucent panels and non-US keyboard layouts.
-- Boot an ARM64 guest OS under Virtualization.framework and verify suspend to disk. QEMU x86_64 already boots Alpine Linux with input, networking and shutdown verified.
 - Exercise display hot-plug and resolution changes, simultaneous multi-display capture and multiplayer ownership.
 - Possible next steps: macOS guests (IPSW install flow), layout-aware VM text input, spanning one display across several monitors, a VNC/RDP source kind.

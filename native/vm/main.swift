@@ -365,6 +365,15 @@ final class Host: NSObject, VZVirtualMachineDelegate, NSWindowDelegate {
     emit(["event": "snapshot", "layers": lines.joined(separator: "\n"), "saved": saved])
   }
 
+  func modifier(_ code: UInt16, _ flags: UInt) {
+    guard let event = NSEvent.keyEvent(with: .flagsChanged, location: .zero,
+      modifierFlags: NSEvent.ModifierFlags(rawValue: flags), timestamp: ProcessInfo.processInfo.systemUptime,
+      windowNumber: window.windowNumber, context: nil, characters: "", charactersIgnoringModifiers: "",
+      isARepeat: false, keyCode: code)
+    else { return }
+    view.flagsChanged(with: event)
+  }
+
   func handle(_ line: String) {
     guard let data = line.data(using: .utf8),
       let command = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
@@ -404,8 +413,21 @@ final class Host: NSObject, VZVirtualMachineDelegate, NSWindowDelegate {
       let code = UInt16(command["code"] as? Int ?? 0)
       let flags = UInt(command["flags"] as? Int ?? 0)
       let text = command["text"] as? String ?? ""
-      key(code, true, flags, text)
-      key(code, false, flags, text)
+      // The VM view keeps modifier state from flagsChanged events, not from key event flags.
+      let mods: [(UInt, UInt16)] = [(1 << 17, 56), (1 << 18, 59), (1 << 19, 58), (1 << 20, 55)]
+      // Real events also carry device-dependent left-key bits (NX_DEVICEL*KEYMASK); the VM view uses them.
+      let device: [UInt: UInt] = [1 << 17: 0x2, 1 << 18: 0x1, 1 << 19: 0x20, 1 << 20: 0x8]
+      var held: UInt = 0
+      for (mask, keyCode) in mods where flags & mask != 0 {
+        held |= mask | device[mask]!
+        modifier(keyCode, held)
+      }
+      key(code, true, held, text)
+      key(code, false, held, text)
+      for (mask, keyCode) in mods.reversed() where flags & mask != 0 {
+        held &= ~(mask | device[mask]!)
+        modifier(keyCode, held)
+      }
     default:
       break
     }

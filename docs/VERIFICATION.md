@@ -60,8 +60,11 @@ Before any desktop-mode click, the driver asks a native tool which window is top
 | | Guest networking: DHCP lease 10.0.2.15 from the NAT gateway, ping 2/2 | ✔ | vm-alpine-guest.png |
 | | Guest-initiated `poweroff`: VM reported `stopped`, helper exited 0 | ✔ | vm-alpine-os5 |
 | | Live OS console readable on a panel in the world | ✔ | [vm-alpine-in-world.png](verification/2.0.0/vm-alpine-in-world.png) |
-| | Full OS boot under Apple Virtualization | – | all media on hand is x86_64, and Virtualization.framework boots only ARM64 guests on Apple silicon |
-| | Suspend to disk | – | implemented; needs an ARM64 guest under Apple Virtualization |
+| | **Full guest OS boot (Apple Virtualization):** official Alpine 3.25 `alpine-virt-3.25.0-aarch64.iso` (SHA-256 `5a5c3af8…2627a`, matching Alpine's published sum) booted through EFI from read-only USB media in under 30 s | ✔ | [vz-alpine-boot.png](verification/2.0.0/vz-alpine-boot.png), vz-alpine-vz2 |
+| | Login and a full command line typed through Minecraft control, including shifted characters (`$( ) \| { } >`) | ✔ | [vz-alpine-suspend-restore.png](verification/2.0.0/vz-alpine-suspend-restore.png) |
+| | NAT networking: DHCP lease 192.168.64.4, ping to the gateway with 0 % loss | ✔ | same |
+| | Suspend to disk (`suspended.vzvmsave`), helper exit, restore on the next start: the same shell session continued (`marker-before-suspend`, then `marker-after-restore`, uptime 1 min) | ✔ | same, vz-alpine-vz2 |
+| | Guest `poweroff`: "guest shut down", helper exited, machine deleted | ✔ | vz-alpine-vz2 |
 | Performance | Adaptive capture resolution and rate (1280 px texture for a 2940 px display at range) | ✔ | window-desktop-r2 |
 | | World-change cleanup closes every slot | ✔ | final-r7 (`still open 0`) |
 
@@ -70,7 +73,8 @@ Before any desktop-mode click, the driver asks a native tool which window is top
 - Intel execution, other macOS versions, multiplayer servers with several Unicraft clients, six or more simultaneous streams under load, non-US keyboard layouts and third-party app compatibility were not tested.
 - Display hot-plug and resolution changes were not physically exercised.
 - Text entry into VMs uses a US layout table.
-- A full OS boot under Apple Virtualization still needs ARM64 media. The QEMU x86_64 path booted Alpine Linux.
+- Both backends booted a real Linux guest: Alpine x86_64 under QEMU and Alpine aarch64 under Apple Virtualization.
+- Fixed during the Apple Virtualization test: the VM view ignores modifier flags on key events and takes them from flagsChanged events with device-dependent bits. The helper now sends those events, which fixes Shift, Control, Option and Command in guests.
 - Fixed during the OS test:
   - QEMU's HID keyboard queue (16 events) dropped key-ups during fast typing, so the helper now paces key events.
   - SIGPIPE from the closed QMP socket hid clean guest shutdowns.
