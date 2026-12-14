@@ -1,3 +1,5 @@
+> Historical 1.0 investigation. For the current window picker and controls see [README.md](README.md).
+
 # Unicraft live capture verification
 
 ## Diagnosis · 14 December 2026
