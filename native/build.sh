@@ -5,9 +5,14 @@ jdk="${JAVA_HOME:-$(/usr/libexec/java_home)}"
 mkdir -p build
 tmp=$(mktemp -d build/native.XXXXXX)
 trap 'rm -rf "$tmp"' EXIT
-xcrun clang -O2 -Wall -Iinclude -I"$jdk/include" -I"$jdk/include/darwin" \
-    -c bridge/jni_bridge.c -o "$tmp/jni_bridge.o"
-xcrun swiftc -O -emit-library -module-name UnicraftNative macos/*.swift \
-    "$tmp/jni_bridge.o" -Xlinker -install_name -Xlinker @rpath/libunicraft.dylib \
-    -o "$tmp/libunicraft.dylib"
-mv "$tmp/jni_bridge.o" "$tmp/libunicraft.dylib" build/
+for arch in arm64 x86_64; do
+    target="$arch-apple-macosx14.0"
+    xcrun --sdk macosx clang -target "$target" -O2 -Wall -Iinclude \
+        -I"$jdk/include" -I"$jdk/include/darwin" -c bridge/jni_bridge.c -o "$tmp/$arch.o"
+    xcrun --sdk macosx swiftc -target "$target" -O -emit-library -module-name UnicraftNative \
+        macos/*.swift "$tmp/$arch.o" -Xlinker -install_name -Xlinker @rpath/libunicraft.dylib \
+        -o "$tmp/$arch.dylib"
+done
+xcrun lipo -create "$tmp/arm64.dylib" "$tmp/x86_64.dylib" -output "$tmp/libunicraft.dylib"
+codesign --force --sign - "$tmp/libunicraft.dylib"
+mv "$tmp/libunicraft.dylib" build/
