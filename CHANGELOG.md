@@ -1,5 +1,34 @@
 # Changelog
 
+## 2.0.0 · 14 December 2026
+
+- **Unified sources** (native ABI 5): windows, whole displays and virtual machines share one frame, texture, render and input pipeline. There are 16 slots with stop reasons and in-place adaptive tuning.
+- **Window manager:**
+  - 3D frames with close, minimize and maximize buttons.
+  - Native resizing by dragging the border, with constant texel density.
+  - Title-bar moves, stacking order with raise, realign toward the player, and native minimize, restore, maximize and close through Accessibility.
+- **Displays:** full-display capture that always excludes Minecraft, Retina-exact, followed across mode changes. Display control uses a virtual pointer that never moves the real cursor.
+- **Desktop mode:** world and HUD are skipped entirely; exit by binding, by holding Escape, on focus loss or when the source stops.
+- **Hardware:** Unicraft Computer, Monitor (desk or wall, 1–4 blocks), Keyboard, Mouse and Server.
+  - Original textures, models, recipes and a creative tab.
+  - Persistent, owner-only, server-validated configuration.
+- **Virtual machines:** the `UnicraftVM` helper, signed with the virtualization entitlement, runs Virtualization.framework guests.
+  - The display is exported through a shared-memory framebuffer.
+  - Input is forwarded without macOS permissions.
+  - Lifecycle: start, shutdown, force stop, restart, pause and suspend.
+  - Sparse disks with confirmation; the user picks the media.
+  - A QEMU backend (ARM64/HVF, x86_64/TCG) is used when QEMU is installed.
+- **Usability:**
+  - A redesigned manager and a dock with live thumbnails.
+  - Keybindings in their own category.
+  - Settings for stream, fps, capture-size and VM limits.
+  - Anisotropic footprint filtering, and less HUD text.
+- **Reliability:**
+  - Transient Accessibility failures no longer end control sessions.
+  - Control sessions log why they ended.
+  - Orphaned QEMU processes are reaped.
+  - Closing Minecraft shuts guests down gracefully, then forces them after 20 s.
+
 ## 1.2.0 · 14 December 2026
 
 - Added a dedicated unlit window pipeline (`unicraft:core/window`) with no directional lighting, lightmap, overlay or fog. It uses linear clamp-to-edge sampling, filters premultiplied alpha and integrates with OIT. Native ABI 4 keeps frames premultiplied.

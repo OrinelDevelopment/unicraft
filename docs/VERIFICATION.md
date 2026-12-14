@@ -1,5 +1,72 @@
 # Verification
 
+## 2.0.0 · 14 December 2026
+
+Environment:
+- Packaged `unicraft-2.0.0.jar` in an isolated Fabric 26.4 client (Fabric Loader 0.20.1, Java 27, Vulkan/MoltenVK) with a copied world.
+- arm64 MacBook on macOS 27 with an external 1920×1080 display and the built-in Retina display.
+- Disposable AppKit fixture windows were the only native targets. A temporary Fabric driver exercised the real screens, buttons, key and mouse handlers.
+
+Before any desktop-mode click, the driver asks a native tool which window is topmost at the target point, and it skips the click unless that is the fixture. That gate fired twice when a user window covered the fixture. Logs are filtered to `VERIFY` lines with home paths removed.
+
+### Builds and packaging
+
+- `./gradlew --offline build` passed. The `Unicraft` Debug external target in the adjacent Xcode project built.
+- `tests/run-native.sh` passed: frame transfer, alpha, and the shared VM framebuffer reader (torn frames ignored, resize followed).
+- `tests/run-native.sh --live` passed:
+  - Two-stream capture.
+  - **Display capture excluded its own host window** (0 of 81 probe pixels) and kept Retina scale 2.0.
+  - In-place tuning to 640 px.
+  - Native window management: resize, top-left anchored resize, maximize/restore, minimize/deminimize, close, with close detected as "source closed".
+- The JAR contains `libunicraft.dylib` and `UnicraftVM`, both x86_64 + arm64. `UnicraftVM` carries `com.apple.security.virtualization`, and both signatures verify.
+- SHA-256 of the tested build: `a797d92904b5a00e5933f0a60be2f02ce62cae4fca1552cf05a4eb7acfe81f45`. Later rebuilds differ.
+
+### Feature status
+
+✔ = verified at runtime in Minecraft, ◐ = verified natively or partially, – = implemented but not exercised.
+
+| Area | Feature | Status | Evidence |
+| --- | --- | --- | --- |
+| Windows | Placement facing the player, wall snap, free placement (1.2 paths) | ✔ | final-r7, 1.2 logs |
+| | Native resize by dragging the frame border; world size follows at constant density (420→474 pt, 210 pt/block before and after) | ✔ | window-desktop-r2/r5, final-r7 |
+| | Title-bar minimize, restore from dock | ✔ | final-r7 |
+| | Maximize, restore, close through the native API | ◐ | native control test (the Minecraft path calls the same functions) |
+| | Overlap: stacking lift, front panel picked, raise reorders | ✔ | final-r7 |
+| | Realign toward the player (Ctrl+O), roll reset | ✔ | final-r7 |
+| | Ctrl+I control, consent screen | ✔ | [consent.png](verification/2.0.0/consent.png), 1.2 evidence |
+| | Layout v2 persistence across restarts (kind, key, density, order) | ✔ | window-desktop-r2 (`restored 3`, saved native size reused) |
+| | Spurious session termination: AX transient failures tolerated for 1.5 s; end reasons logged | ◐ | the 1.2 intermittent case did not recur in 8 runs |
+| Displays | Enumerate displays, capture the selected one, Minecraft excluded | ✔ / ◐ | display live 1280×720 (adaptive) in Minecraft; exclusion verified natively |
+| | Retina scale and coordinate mapping | ◐ | native scale test; desktop click landed at fixture-local (213, 103) |
+| | Multiple displays simultaneously | ◐ | both displays enumerated and captured separately across runs, not at the same time |
+| | Resolution change and disconnect handling | – | implemented (mode polling, stop reason 1); not physically exercised |
+| Desktop mode | World and HUD hidden (`shouldRenderLevel` false), input to macOS | ✔ | window-desktop-r6 (click + text reached the fixture) |
+| | Exit via Ctrl+Backspace and holding Escape; Escape tap forwarded | ✔ | final-r7 |
+| Hardware | Five blocks, models, textures, recipes, loot tables, creative tab | ✔ | hardware-h1, [hardware.png](verification/2.0.0/hardware.png) |
+| | Link monitor, power, choose source, size 2, live on the monitor | ✔ | hardware-h1 |
+| | Keyboard → control, Mouse → dock | ✔ | hardware-h1 |
+| | Configuration persists across restarts; monitor reconnects automatically | ✔ | hardware-h2 |
+| | Owner-only capture, server-side validation | ◐ | single-player owner path verified; a second player was not tested |
+| VMs | Signed helper extracted from the JAR and spawned | ✔ | vm-vm5, final-vm7 |
+| | Create (8 GB sparse disk), free-space check (32 GB rejected with 19 GB free), delete with confirmation | ✔ | vm runs |
+| | QEMU ARM64 (HVF) guest firmware display in the world and on a monitor | ✔ | [vm-in-world.png](verification/2.0.0/vm-in-world.png), [vm-on-monitor.png](verification/2.0.0/vm-on-monitor.png) |
+| | Guest keyboard input from Minecraft control (`ver` ran in the UEFI shell) | ✔ | [vm-guest-input.png](verification/2.0.0/vm-guest-input.png) |
+| | Guest mouse (absolute tablet click) | ◐ | events delivered; the firmware shell shows no visible pointer response |
+| | Pause, resume, force stop; helper crash detected; orphaned QEMU reaped | ✔ | final-vm7 |
+| | Client exit: helper requests shutdown and is gone within about 22 s | ✔ | final-vm7 |
+| | Apple Virtualization: entitlement, start, pause, resume, force stop | ✔ | final-vm7 (Windows 11 ARM ISO attached read-only; the guest showed no output) |
+| | **Full guest operating system boot** | – | no Linux or other bootable ARM64 OS media is on the test Mac, and none was downloaded |
+| | Suspend to disk, ACPI shutdown of a real OS, guest networking, x86_64 QEMU guest | – | implemented; needs a guest OS |
+| Performance | Adaptive capture resolution and rate (1280 px texture for a 2940 px display at range) | ✔ | window-desktop-r2 |
+| | World-change cleanup closes every slot | ✔ | final-r7 (`still open 0`) |
+
+### Coverage limits
+
+- Intel execution, other macOS versions, multiplayer servers with several Unicraft clients, six or more simultaneous streams under load, non-US keyboard layouts and third-party app compatibility were not tested.
+- Display hot-plug and resolution changes were not physically exercised.
+- Text entry into VMs uses a US layout table.
+- A full guest operating system boot under either backend still needs user-provided media.
+
 ## 1.2.0 · 14 December 2026
 
 Tested with the packaged `unicraft-1.2.0.jar` in the isolated 26.4 client described below, on arm64 macOS with Vulkan/MoltenVK. Native ABI 4.

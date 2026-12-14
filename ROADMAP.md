@@ -8,6 +8,7 @@ Each stage has a build and test gate. Local development targets Minecraft 26.4 a
 - [x] Gate targeted mouse and keyboard events behind session consent and system authorization.
 - [x] Exercise the packaged mod, Xcode build, input, persistence and resource cleanup.
 - [x] 1.2: unlit rendering, free and snapped placement, direct in-world control, outline suppression.
+- [x] 2.0: unified sources, window manager, display capture, desktop mode, hardware blocks, virtual machines.
 
 ## Remaining validation
 
@@ -16,5 +17,6 @@ Each stage has a build and test gate. Local development targets Minecraft 26.4 a
 - Check multiple displays with different pixel densities and several multiplayer servers.
 - Expand app-specific input compatibility tests with consent.
 - Verify the OIT path visually, overlapping translucent panels and non-US keyboard layouts.
-- Runtime-test cancelling new-panel placement, drags past the panel edge and rapid drag throughput.
-- Consider oblique-angle wall-snap alignment and whether snapping should reset roll.
+- Boot a full guest OS (user-supplied ARM64 Linux ISO) under Virtualization.framework and QEMU; verify suspend, ACPI shutdown and networking with a real guest.
+- Exercise display hot-plug and resolution changes, simultaneous multi-display capture and multiplayer ownership.
+- Possible next steps: macOS guests (IPSW install flow), layout-aware VM text input, spanning one display across several monitors, a VNC/RDP source kind.

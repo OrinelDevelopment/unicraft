@@ -1,0 +1,27 @@
+[19:00:03] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY restored 1
+[19:00:08] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY overlap a order 50 lift 0.0025 b order 51 lift 0.005 pick b CONTENT
+[19:00:09] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY after raise a: pick a lifts a 0.005 b 0.0025
+[19:00:09] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY screenshot frames
+[19:00:13] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY edge at 0.6200000000000004,0.35600000000000015 native 420.0x252.0 width 2.0 density 210.0
+[19:00:15] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY resized native 474.0x252.0 world width 2.2571428 density 210.0 ratio before 210.0 after 210.0000069714802
+[19:00:15] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY minimize button at 0.40000000000000024,0.36000000000000015
+[19:00:16] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY minimized true screen null
+[19:00:17] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY dock open
+[19:00:19] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY restored true
+[19:00:19] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY realign target a yaw 360.0 -> 1.0017913E-5 pitch -2.2394063E-6
+[19:00:23] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY display live true kind DISPLAY tex 1280x720 bounds [0.0, 0.0, 1920.0, 1080.0]
+[19:00:24] [Render thread/INFO] (unicraft) Desktop input session 1
+[19:00:24] [Render thread/INFO] (unicraft) Desktop mode entered (DISPLAY)
+[19:00:26] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY desktop screen true renderLevel false active true
+[19:00:26] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY desktop click u 0.8385416666666666 v 0.7192592592592593 topmost owner 782 fixture 10895
+[19:00:26] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY fixture not topmost; desktop click skipped
+[19:00:26] [Render thread/INFO] (unicraft) Desktop mode exited
+[19:00:27] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY after exit binding screen null mode null renderLevel true
+[19:00:27] [Render thread/INFO] (unicraft) Desktop input session 1
+[19:00:27] [Render thread/INFO] (unicraft) Desktop mode entered (DISPLAY)
+[19:00:28] [Render thread/INFO] (unicraft) Desktop input 4 returned 0
+[19:00:30] [Render thread/INFO] (unicraft) Desktop mode exited
+[19:00:30] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY after held escape screen null mode null
+[19:00:30] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY layout [{"x":1.4999994667210013,"y":101.61999988555908,"z":-4.549999997019722,"yaw":1.0017913E-5,"pitch":-2.2394063E-6,"width":2.0,"limit":1280,"fps":30,"roll":0.0,"kind":"WINDOW","key":"Fixture","minimized":false,"order":52,"frameless":false,"density":210.0},{"x":1.6285709025301367,"y":101.61999988555908,"z":-4.5500000194998655,"yaw":400.0,"pitch":0.0,"width":2.2571428,"limit":1280,"fps":30,"roll":0.0,"kind":"WINDOW","key":"Fixture","minimized":false,"order":57,"frameless":false,"density":210.0},{"x":1.4999994667210013,"y":101.61999988555908,"z":-4.549999997019722,"yaw":360.0,"pitch":0.0,"width":4.0,"limit":3840,"fps":30,"roll":0.0,"kind":"DISPLAY","key":"Display 1","minimized":false,"order":60,"frameless":false,"density":480.0}]
+[19:00:31] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY cleanup slots [0, 2, 3, 1] still open 0 panels 0 placement null desktop null
+[19:00:31] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY done

@@ -1,70 +1,101 @@
-# Unicraft 1.2
+# Unicraft 2.0
 
-Place live macOS windows in a Minecraft 26.4 world. The client captures individual windows through ScreenCaptureKit and renders them as unlit, translucent panels that can float freely or snap to block faces. Nothing is sent to a game server or other players.
+A spatial computing environment inside Minecraft 26.4 on macOS. Native windows, whole displays and real virtual machines become panels in the world. You can move, frame, resize and control them, mount them on in-game monitors, or take over the whole game window as a macOS desktop.
 
-![A live window snapped to a wall, under direct control](docs/verification/1.2.0/wall-no-outline.png)
+![A VM, a monitor and Unicraft hardware in the world](docs/verification/2.0.0/vm-in-world.png)
 
 ## Install
 
-Build on macOS with Xcode and a JDK supported by the project. Run `./gradlew build` and put **build/libs/unicraft-1.2.0.jar** in the client mods directory with Fabric API and Fabric Language Kotlin. Choose Fabric Loader 0.20.1 or later for Minecraft 26.4. The bundled universal library targets macOS 14 or newer. No separate native install or PNG is needed.
+Build on macOS with Xcode and a JDK supported by the project. Run `./gradlew build` and put **build/libs/unicraft-2.0.0.jar** in the mods directory with Fabric API and Fabric Language Kotlin (Fabric Loader 0.20.1 or later). The JAR contains a universal (arm64 and x86_64) capture library and the signed `UnicraftVM` helper. Install it on servers too: the hardware blocks are registered on both sides. The client needs macOS 14 or newer.
 
-For a development launch use `./gradlew runClient`. The external Xcode target uses the same Gradle tasks. The host needs normal Screen Recording access for capture. If macOS denies the request, review the permission for the launching app in System Settings and restart the client if prompted.
+Permissions macOS asks for, each only when you use the feature:
 
-## Controls
-
-Press **U** in a world. Rebind **Manage macOS windows** in Controls under Miscellaneous.
-
-| Control | Effect |
+| Permission | Used for |
 | --- | --- |
-| Add window | Pick a macOS window by ID, title and dimensions, then place it (see Placement). Use the page arrows and Refresh. |
-| Change window | Replace the source while keeping the panel location and settings. |
-| Place | Re-enter the live placement preview for this panel. |
-| Adjust | Left-drag to move, right-drag to turn or tilt, scroll to scale. Up and down change depth. Enter applies and Esc rolls back. |
-| Position & size | Adjust world X, Y, Z, width, yaw or pitch. Tilt wraps through a full turn. Change the step or use Bring here to recenter. |
-| Capture quality | Cycle the longest edge from 640 to 3840 pixels and the rate cap from 5 to 60 fps. Defaults are 1280 and 30. |
-| Interact | Same as aiming at the panel and pressing Ctrl+I (see Direct control). |
-| Disconnect | Stop capture and retain the saved position. |
-| Remove panel | Delete the local panel and stop its capture. This leaves the native window open. |
+| Screen Recording | Window and display capture |
+| Accessibility | Input to macOS windows and native window management |
+| None | Virtual machine display and input (both stay inside the guest) |
 
-![Manager](docs/verification/desk.png)
+## Windows, displays and virtual machines
 
-### Placement
+Press **U** to open the manager. **+ Window**, **+ Display** and **+ VM** start a source. Every new panel follows your view and faces you until you click to place it.
 
-A new panel follows your view while you keep normal movement and mouse look. It stays where you confirm it.
-
-| Input | Effect |
+| Input while placing | Effect |
 | --- | --- |
-| Left click or Enter | Confirm placement |
+| Left click / Enter | Place |
 | Right click | Toggle snapping to the block face under the crosshair |
-| Scroll | Change free-floating distance |
-| Shift + scroll | Scale |
-| Arrow keys | Turn and tilt (Shift for 1° steps instead of 5°) |
-| Z / X | Roll |
-| Esc | Cancel. A new panel is removed; an existing one returns to its previous transform. |
+| Scroll / Shift + scroll | Distance / scale |
+| Arrows, Z / X | Turn and tilt, roll (Shift for 1° steps) |
+| Esc | Cancel |
 
-Snapped panels sit 0.012 blocks in front of the face to avoid depth fighting.
+Panels have an optional 3D frame with a title bar:
+
+- **Close**, **Minimize** and **Maximize** buttons act on the real macOS window.
+- Dragging the **title bar** moves the panel in its plane.
+- Dragging the **border** resizes the native window. The panel's world size follows, so text keeps its sharpness. Shift + scroll changes only the spatial scale.
+- Overlapping panels keep a stacking order. The one you interact with comes to the front.
 
 ### Direct control
 
-Aim at a live panel and press **Ctrl+I**. After you choose Allow once, Minecraft releases the cursor while the world stays visible. Clicks, drags, scrolling, typed text and modifier shortcuts are projected onto the panel surface, including rotated and tilted panels. Ctrl+I or Esc ends control and recaptures the mouse. Block selection outlines and the crosshair are hidden while a panel covers the target, during placement and during control.
+Aim at a panel and press **Ctrl+I**. After *Allow once* the cursor is released over the live world:
 
-Up to six slots are available per world and dimension. A resized source updates the capture configuration within the next polling interval plus stream latency. The width in blocks remains fixed and height follows the captured aspect ratio.
+- Clicks, drags, hover, scrolling, text and shortcuts go to the window. Shift+Esc sends Escape to the app.
+- For displays, input goes to the window under the Unicraft pointer, and the real cursor never moves.
+- Esc or Ctrl+I ends control.
 
-## Privacy and input
+### Desktop mode
 
-A window's live contents are visible in screenshots and broadcasts of your game. Select only content you intend to show. The picker can include named windows from other Spaces. A minimized or suspended window may need to be made visible again.
+**Ctrl+D** while aiming at a display or VM panel (or from the dock or manager) hides the world and HUD and shows only that desktop, with full input. Ways to leave:
 
-Input is off by default. Each session requires explicit in-game confirmation and macOS Accessibility authorization for the host. The mod checks permission without changing it. It sends left and right clicks and drags, double clicks, scrolling, Unicode text, navigation and editing keys and shortcuts with Command, Option, Control or Shift. Esc belongs to Minecraft. Keyboard shortcuts use US virtual key codes, so layout-dependent shortcuts may differ. There is no global event tap or clipboard bridge.
+- **Ctrl+Backspace** (rebindable). This is checked before any screen sees the key.
+- Holding **Esc** for 1.5 s. This is polled from the physical key state.
+- Minecraft losing focus, or the source stopping.
 
-The target must be the application's focused window, with a unique matching frame. If several windows of one app overlap exactly, move one or focus the intended window first. Missing permissions, failed checks and lost game focus end control; a pending mouse-up is delivered when control ends mid-drag. Some apps reject background input. Disconnect and reconnect if capture stops.
+Minecraft itself is always excluded from display capture.
 
-Only geometry and capture preferences are saved, under `config/unicraft/` in the game directory. After returning to a world choose **Connect** for each saved position. Window identifiers, titles, pixels, typed text and consent are excluded from layout files.
+### Dock and shortcuts
+
+**J** opens the dock: live thumbnails of every panel. From it you can focus (the camera turns to the panel), minimize or restore, bring a panel here, disconnect, or reconnect everything by app, display or VM name. **Ctrl+O** turns a panel to face you. All bindings live under Controls → Unicraft.
+
+## Hardware
+
+Find the blocks in the *Unicraft Hardware* creative tab or craft them (recipes use iron, glass panes, redstone, quartz and buttons).
+
+| Block | Use |
+| --- | --- |
+| Computer | Power on or off, link monitors within 16 blocks, choose each monitor's source and width (1–4 blocks) |
+| Monitor | Desk stand or wall mount (place it against a wall). Shows a window, display or VM |
+| Keyboard | Controls the nearest live monitor |
+| Mouse | Opens the dock |
+| Server | Opens the virtual machine manager and remembers a machine |
+
+Configurations persist with the world. A monitor captures only on its owner's Mac and only while its computer is on. Other players see the dark block model.
+
+## Virtual machines
+
+Open a Server block (or + VM → manager) and create a machine. You choose cores, memory, disk size, backend and installation media. Nothing is downloaded. The ISO is attached read-only. Disks are sparse and are created only after you confirm, and only if there is enough free space. Deleting a machine also asks first.
+
+| Backend | Guests | Notes |
+| --- | --- | --- |
+| Apple Virtualization | ARM64 guests on Apple silicon (x86_64 guests on Intel Macs) | EFI or kernel boot, NAT, virtio-gpu. Suspend to disk on Apple silicon with macOS 14+ |
+| QEMU ARM64 | ARM64, hardware accelerated (HVF) | Needs a user-installed QEMU |
+| QEMU x86_64 | x86_64, emulated (TCG) | Needs a user-installed QEMU. Slow |
+
+Each machine runs in its own `UnicraftVM` process and stores its data under `~/Library/Application Support/Unicraft/VMs/<name>/`. Available actions: start, ACPI shutdown, force stop, restart, pause and resume. Closing Minecraft asks running guests to shut down and forces them off after 20 seconds. macOS guests are not supported; see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Privacy and safety
+
+- Captured pixels never leave your Mac, and nothing is sent to other players.
+- Monitor and server configuration (source kind plus app, display or VM name) is stored in the world and visible to its players.
+- Layout files store geometry, capture preferences and an app, display or VM name, under `config/unicraft/`. They never store window titles, IDs, pixels, typed text or consent.
+- Input is off by default. Each control session needs explicit in-game consent and the host's Accessibility permission. Missing permission, failed checks, lost focus or a closed source end it. The mod never changes system permissions.
+- macOS shows its own screen-recording indicator while capture runs.
 
 ## Development
 
-- [Build and verification notes](docs/VERIFICATION.md)
-- [Roadmap](ROADMAP.md)
-- [Changelog](CHANGELOG.md)
+- [Architecture and design decisions](docs/ARCHITECTURE.md)
+- [Verification: what was tested and how](docs/VERIFICATION.md)
+- [Roadmap](ROADMAP.md) and [Changelog](CHANGELOG.md)
 - [Historical single-window diagnosis](LIVE_CAPTURE.md)
 
-The project retains its [CC0 license](LICENSE).
+`./tests/run-native.sh` runs the CPU tests. `--live` adds capture, display-exclusion and window-management tests against disposable fixture windows. `tools/textures.py` regenerates the block textures. The project keeps its [CC0 license](LICENSE).
