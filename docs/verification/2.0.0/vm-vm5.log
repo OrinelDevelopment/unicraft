@@ -1,0 +1,27 @@
+[18:56:17] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY created true disk sparse size 8589934592 list [› Unicraft Firmware Test…][+ New machine][Done][Start][Shut down(off)][Restart(off)][Force stop(off)][Pause(off)][Suspend(off)][Show in world(off)][Desktop mode(off)][Install media…][Eject media(off)][Delete…][Use on this ser…]
+[18:56:17] [Render thread/INFO] (unicraft) Started VM Unicraft Firmware Test (pid 10248)
+[18:56:18] [unicraft-vm-Unicraft Firmware Test/INFO] (unicraft) VM Unicraft Firmware Test: running qemu aarch64
+[18:56:19] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY state running frames ~/Library/Application Support/Unicraft/VMs/Unicraft Firmware Test/display.frames
+[18:56:40] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY vm panel live true kind VM tex 1280x800
+[18:56:44] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY screenshot now frames ~/Library/Application Support/Unicraft/VMs/Unicraft Firmware Test/display.frames
+[18:56:48] [unicraft-vm-Unicraft Firmware Test/INFO] (unicraft) VM Unicraft Firmware Test: paused 
+[18:56:50] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY after pause paused
+[18:56:50] [unicraft-vm-Unicraft Firmware Test/INFO] (unicraft) VM Unicraft Firmware Test: running 
+[18:56:51] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY after resume running
+[18:57:00] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY monitor shows vm true kind VM
+[18:57:00] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY screenshot monitor
+[18:57:03] [Render thread/INFO] (unicraft) VM Unicraft Firmware Test exited: failed (exit 137)
+[18:57:05] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY after helper crash state failed (exit 137) running false panel source null qemu left 1
+[18:57:06] [Render thread/INFO] (unicraft) Started VM Unicraft VZ Probe (pid 10361)
+[18:57:06] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY vz create null start null
+[18:57:06] [unicraft-vm-Unicraft VZ Probe/INFO] (unicraft) VM Unicraft VZ Probe: running 
+[18:57:09] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY vz state running frames true
+[18:57:09] [unicraft-vm-Unicraft VZ Probe/INFO] (unicraft) VM Unicraft VZ Probe: paused 
+[18:57:10] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY vz after pause paused
+[18:57:10] [unicraft-vm-Unicraft VZ Probe/INFO] (unicraft) VM Unicraft VZ Probe: running 
+[18:57:12] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY vz after resume running
+[18:57:12] [unicraft-vm-Unicraft VZ Probe/INFO] (unicraft) VM Unicraft VZ Probe: stopped forced stop
+[18:57:12] [Render thread/INFO] (unicraft) VM Unicraft VZ Probe exited: stopped
+[18:57:14] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY vz after force stop stopped running false
+[18:57:14] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY delete true true remaining []
+[18:57:14] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY done

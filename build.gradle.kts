@@ -95,13 +95,15 @@ if (System.getProperty("os.name").startsWith("Mac")) {
     // Xcode may expand $(ACTION) to an empty argument for Build.
     defaultTasks("build")
     val buildNative = tasks.register<Exec>("buildNative") {
-        inputs.files(fileTree("native") { include("macos/*.swift", "bridge/*.c", "include/*.h", "build.sh") })
-        outputs.file("native/build/libunicraft.dylib")
+        inputs.files(fileTree("native") { include("macos/*.swift", "vm/*", "bridge/*.c", "include/*.h", "build.sh") })
+        outputs.files("native/build/libunicraft.dylib", "native/build/UnicraftVM")
         commandLine("sh", "native/build.sh")
     }
     tasks.named<ProcessResources>("processClientResources") {
         dependsOn(buildNative)
         from("native/build/libunicraft.dylib") { into("native/macos") }
+        // The VM helper is extracted to Application Support at runtime and spawned.
+        from("native/build/UnicraftVM") { into("native/macos") }
     }
     tasks.named("runClient") { dependsOn(buildNative) }
 }

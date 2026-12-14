@@ -5,7 +5,7 @@ import ScreenCaptureKit
 
 /// One ScreenCaptureKit stream for a window or a display. Both kinds share the frame
 /// buffer and transfer path. Only the content filter and geometry source differ.
-final class CaptureStream: NSObject, SCStreamOutput, SCStreamDelegate, @unchecked Sendable {
+final class CaptureStream: NSObject, SCStreamOutput, SCStreamDelegate, FrameSource, @unchecked Sendable {
   let frames = FrameBuffer()
   let kind: SourceKind
   let window: SCWindow?

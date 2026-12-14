@@ -23,6 +23,10 @@ object NativeBridge {
     external fun listSources(): ByteArray?
     /** kind: 0 window, 1 display. Returns 1 when the stream was started. */
     external fun open(slot: Int, kind: Int, id: Int, pid: Int, limit: Int, fps: Int): Int
+    /** A VM framebuffer exported by the helper through shared memory. */
+    external fun openShared(slot: Int, path: String, fps: Int): Int
+    /** Modal macOS file chooser. Null when cancelled. */
+    external fun chooseFile(title: String): String?
     external fun status(slot: Int): Int
     /** 0 running, 1 source closed or disconnected, 2 capture error, 3 stopped by Unicraft. */
     external fun stopReason(slot: Int): Int

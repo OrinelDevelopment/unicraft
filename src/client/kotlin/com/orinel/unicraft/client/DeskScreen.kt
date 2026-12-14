@@ -166,7 +166,7 @@ class DeskScreen(private var selected: Panel? = null, private var view: View = V
 
     private fun picker() {
         val kinds = listOf(SourceKind.WINDOW, SourceKind.DISPLAY, SourceKind.VM)
-        kinds.forEachIndexed { i, k -> button(8+i*80,30,76,k.label + "s",filter != k,16) { show(View.PICK, k) } }
+        kinds.forEachIndexed { i, k -> button(8+i*80,30,76,k.plural,filter != k,16) { show(View.PICK, k) } }
         val list = rows.orEmpty()
         list.drop(page*6).take(6).forEachIndexed { i, source ->
             val label = when (source.type) {

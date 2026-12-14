@@ -81,7 +81,7 @@ class ComputerScreen(private val pos: BlockPos, private val focus: BlockPos? = n
 
     private fun picker(m: MonitorEntity) {
         listOf(SourceKind.WINDOW, SourceKind.DISPLAY, SourceKind.VM).forEachIndexed { i, k ->
-            button(8 + i * 80, 30, 76, k.label + "s", filter != k) { filter = k; page = 0 }
+            button(8 + i * 80, 30, 76, k.plural, filter != k) { filter = k; page = 0 }
         }
         val list = SourceCatalog.latest.filter { it.type == filter }
             .sortedWith(compareBy({ it.app.lowercase() }, { it.title.lowercase() }))

@@ -26,7 +26,7 @@ final class SourceManager: @unchecked Sendable {
   private var windows: [UInt32: SCWindow] = [:]
   private var displays: [UInt32: SCDisplay] = [:]
   private var host: [SCRunningApplication] = []
-  private var streams: [Int32: CaptureStream] = [:]
+  private var streams: [Int32: FrameSource] = [:]
   private var result = ""
   private var refreshing = false
 
@@ -96,7 +96,20 @@ final class SourceManager: @unchecked Sendable {
   }
 
   func list() -> String { lock.withLock { result } }
-  func stream(_ slot: Int32) -> CaptureStream? { lock.withLock { streams[slot] } }
+  /// The ScreenCaptureKit stream of a slot (windows and displays), for input and control.
+  func stream(_ slot: Int32) -> CaptureStream? { lock.withLock { streams[slot] as? CaptureStream } }
+  func source(_ slot: Int32) -> FrameSource? { lock.withLock { streams[slot] } }
+
+  /// A virtual machine framebuffer exported by the UnicraftVM helper.
+  func openShared(_ slot: Int32, _ path: String, _ fps: Int32) -> Bool {
+    guard (0..<slotCount).contains(slot), (1...120).contains(fps),
+      let next = SharedStream(path: path, fps: fps)
+    else { return false }
+    let old = lock.withLock { streams.updateValue(next, forKey: slot) }
+    old?.stop()
+    Task { await next.run() }
+    return true
+  }
 
   func open(
     _ slot: Int32, _ kind: Int32, _ id: UInt32, _ pid: Int32, _ limit: Int32, _ fps: Int32

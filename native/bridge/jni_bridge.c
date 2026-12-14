@@ -46,3 +46,20 @@ JNIEXPORT jint JNICALL BRIDGE(copyFrame)(RECEIVER, jint slot, jobject buffer, ji
 JNIEXPORT jint JNICALL BRIDGE(input)(RECEIVER, jint slot, jint kind, jdouble x, jdouble y, jint key) {
     return unicraft_input(slot, kind, x, y, key);
 }
+JNIEXPORT jint JNICALL BRIDGE(openShared)(RECEIVER, jint slot, jstring path, jint fps) {
+    if (!path) return 0;
+    const char *chars = (*env)->GetStringUTFChars(env, path, NULL);
+    if (!chars) return 0;
+    jint result = unicraft_open_shared(slot, chars, fps);
+    (*env)->ReleaseStringUTFChars(env, path, chars);
+    return result;
+}
+JNIEXPORT jstring JNICALL BRIDGE(chooseFile)(RECEIVER, jstring title) {
+    const char *chars = title ? (*env)->GetStringUTFChars(env, title, NULL) : NULL;
+    char *path = unicraft_choose_file(chars);
+    if (chars) (*env)->ReleaseStringUTFChars(env, title, chars);
+    if (!path) return NULL;
+    jstring result = (*env)->NewStringUTF(env, path);
+    free(path);
+    return result;
+}

@@ -80,7 +80,9 @@ class Panel(val slot: Int) {
         val cap = Settings.current
         val edge = minOf(limit, cap.maxEdge).coerceAtLeast(320)
         val rate = minOf(fps, cap.maxFps)
-        if (NativeBridge.open(slot, next.type.native, next.id, next.pid, edge, rate) != 1) return false
+        val opened = if (next.type == SourceKind.VM) Vms.frames(next.vm!!)?.let { NativeBridge.openShared(slot, it, rate) }
+            else NativeBridge.open(slot, next.type.native, next.id, next.pid, edge, rate)
+        if (opened != 1) return false
         texture.close()
         source = next
         ref = next.ref()

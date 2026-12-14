@@ -1,8 +1,8 @@
 package com.orinel.unicraft.client
 
 /** Every display source shares one rendering and interaction pipeline; kinds differ only here. */
-enum class SourceKind(val native: Int, val label: String) {
-    WINDOW(0, "Window"), DISPLAY(1, "Display"), VM(0, "Virtual machine");
+enum class SourceKind(val native: Int, val label: String, val plural: String) {
+    WINDOW(0, "Window", "Windows"), DISPLAY(1, "Display", "Displays"), VM(0, "Virtual machine", "VMs");
 
     val resizable get() = this == WINDOW
     val manageable get() = this == WINDOW

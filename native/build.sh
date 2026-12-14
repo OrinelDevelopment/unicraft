@@ -16,3 +16,10 @@ done
 xcrun lipo -create "$tmp/arm64.dylib" "$tmp/x86_64.dylib" -output "$tmp/libunicraft.dylib"
 codesign --force --sign - "$tmp/libunicraft.dylib"
 mv "$tmp/libunicraft.dylib" build/
+# VM helper: a separate signed executable carrying the virtualization entitlement.
+for arch in arm64 x86_64; do
+    xcrun --sdk macosx swiftc -target "$arch-apple-macosx13.0" -O vm/main.swift vm/qemu.swift -o "$tmp/vm-$arch"
+done
+xcrun lipo -create "$tmp/vm-arm64" "$tmp/vm-x86_64" -output "$tmp/UnicraftVM"
+codesign --force --sign - --entitlements vm/entitlements.plist "$tmp/UnicraftVM"
+mv "$tmp/UnicraftVM" build/
