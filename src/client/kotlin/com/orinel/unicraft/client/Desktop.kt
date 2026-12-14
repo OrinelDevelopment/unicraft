@@ -19,6 +19,15 @@ class Panel(val slot: Int) {
     var source: Source? = null
         private set
 
+    fun place(player: net.minecraft.client.player.LocalPlayer) {
+        val center = player.eyePosition.add(player.lookAngle.scale(3.0))
+        x = center.x
+        y = center.y
+        z = center.z
+        yaw = (180f - player.yRot) % 360f
+        pitch = -player.xRot
+    }
+
     fun attach(next: Source): Boolean {
         if (NativeBridge.open(slot, next.id, next.pid, limit, fps) != 1) return false
         texture.close()
@@ -34,6 +43,8 @@ class Panel(val slot: Int) {
 }
 
 object Desktop {
+    val limits = listOf(640, 960, 1280, 1920, 2560, 3840)
+    val rates = listOf(5, 10, 15, 24, 30, 45, 60)
     val panels = mutableListOf<Panel>()
     val json = Gson()
 
