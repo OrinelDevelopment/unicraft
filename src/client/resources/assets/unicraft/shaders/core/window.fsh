@@ -13,7 +13,21 @@ layout(location = 0) out vec4 fragColor;
 
 void main() {
     // Interpolate premultiplied samples so transparent neighbors cannot darken edges.
-    vec4 pixel = texture(Sampler0, uv);
+    // When a screen pixel covers several texels (distant or oblique panels), average a
+    // rotated-grid footprint instead of sampling one bilinear point: keeps text legible
+    // without per-frame mipmap generation. Derivatives are taken before any branch.
+    vec2 dx = dFdx(uv);
+    vec2 dy = dFdy(uv);
+    vec2 size = vec2(textureSize(Sampler0, 0));
+    vec4 pixel;
+    if (max(length(dx * size), length(dy * size)) > 1.0) {
+        pixel = 0.25 * (textureLod(Sampler0, uv + 0.125 * dx + 0.375 * dy, 0.0)
+                      + textureLod(Sampler0, uv - 0.375 * dx + 0.125 * dy, 0.0)
+                      + textureLod(Sampler0, uv + 0.375 * dx - 0.125 * dy, 0.0)
+                      + textureLod(Sampler0, uv - 0.125 * dx - 0.375 * dy, 0.0));
+    } else {
+        pixel = textureLod(Sampler0, uv, 0.0);
+    }
     vec2 edge = min(uv, 1.0 - uv) / max(fwidth(uv), vec2(0.000001));
     if (pixel.a <= 0.0) discard;
 #ifdef OIT_ALPHA_ONLY
