@@ -1,0 +1,36 @@
+[17:08:52] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY restored 2 connected 0
+[17:08:52] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY step 0
+[17:08:54] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY step 1
+[17:08:55] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY step 2
+[17:08:55] [Render thread/INFO] (unicraft) Live window texture 840x504
+[17:08:55] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY step 3
+[17:08:55] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY step 4
+[17:08:56] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY step 5
+[17:08:56] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY step 6
+[17:08:56] [Render thread/INFO] (unicraft) Live window texture 840x504
+[17:08:56] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY step 7
+[17:08:57] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY preview com.orinel.unicraft.client.Panel@4c8a46f9 Layout(x=0.08165498725902154, y=100.41138519986805, z=-2.2303548460602136, yaw=352.4996, pitch=-3.4499652, width=2.2, limit=960, fps=15, roll=-5.0)
+[17:08:57] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY step 8
+[17:08:58] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY placed Layout(x=0.18298596485535645, y=100.36458586554642, z=-2.988, yaw=0.0, pitch=0.0, width=2.2, limit=960, fps=15, roll=-5.0) SurfaceHit(panel=com.orinel.unicraft.client.Panel@4c8a46f9, u=0.49925567349419, v=0.4995536424976308, distance=3.765570878982544)
+[17:08:58] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY step 9
+[17:08:59] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY before true hit SurfaceHit(panel=com.orinel.unicraft.client.Panel@4c8a46f9, u=0.49925567349419, v=0.4995536424976308, distance=3.765570878982544)
+[17:08:59] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY outline aimed false target BLOCK
+[17:08:59] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY step 10
+[17:08:59] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY step 11
+[17:09:00] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY outline interaction false
+[17:09:00] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY input true grabbed false hit SurfaceHit(panel=com.orinel.unicraft.client.Panel@4c8a46f9, u=0.7588693797588348, v=0.6068188399076462, distance=3.892279863357544)
+[17:09:00] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY step 12
+[17:09:05] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY step 13
+[17:09:06] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY exit null grabbed true denied -1
+[17:09:06] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY step 14
+[17:09:07] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY stationary Layout(x=0.18298596485535645, y=100.36458586554642, z=-2.988, yaw=0.0, pitch=0.0, width=2.2, limit=960, fps=15, roll=-5.0)
+[17:09:07] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY step 15
+[17:09:08] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY outline back false
+[17:09:08] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY step 16
+[17:09:08] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY outline bare wall true target BLOCK
+[17:09:08] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY step 17
+[17:09:09] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY step 18
+[17:09:12] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY far
+[17:09:12] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY step 19
+[17:09:15] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY done
+[17:09:15] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY step 20
