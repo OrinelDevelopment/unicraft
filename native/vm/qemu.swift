@@ -11,6 +11,8 @@ final class QemuHost {
   var shared: SharedFrames?
   var timer: Timer?
   var buttons = 0
+  private var heldKeys = [String]()
+  private let captureGate = DispatchSemaphore(value: 1)
   let qmpQueue = DispatchQueue(label: "unicraft.qmp")
 
   init(arch: String) { self.arch = arch }
@@ -78,7 +80,10 @@ final class QemuHost {
     emit(["event": "window", "id": 0, "pid": getpid(), "frames": file("display.frames").path])
     emit(["event": "state", "state": "running", "detail": "qemu \(arch)"])
     let fps = Double(max(1, min(config.fps ?? 15, 30)))
-    timer = Timer.scheduledTimer(withTimeInterval: 1 / fps, repeats: true) { _ in self.qmpQueue.async { self.capture() } }
+    timer = Timer.scheduledTimer(withTimeInterval: 1 / fps, repeats: true) { _ in
+      guard self.captureGate.wait(timeout: .now()) == .success else { return }
+      self.qmpQueue.async { defer { self.captureGate.signal() }; self.capture() }
+    }
   }
 
   private func connect(_ path: String) -> Int32 {
@@ -157,7 +162,10 @@ final class QemuHost {
 
   // macOS virtual keycode → QEMU qcode (US layout).
   static let qcodes: [Int: String] = {
-    var map: [Int: String] = [36: "ret", 48: "tab", 49: "spc", 51: "backspace", 53: "esc", 117: "delete",
+    var map: [Int: String] = [
+      56: "shift", 60: "shift_r", 59: "ctrl", 62: "ctrl_r", 58: "alt", 61: "alt_r",
+      55: "meta_l", 54: "meta_r", 57: "caps_lock", 114: "insert", 76: "kp_enter", 10: "less",
+      36: "ret", 48: "tab", 49: "spc", 51: "backspace", 53: "esc", 117: "delete",
       123: "left", 124: "right", 125: "down", 126: "up", 115: "home", 119: "end", 116: "pgup", 121: "pgdn",
       122: "f1", 120: "f2", 99: "f3", 118: "f4", 96: "f5", 97: "f6", 98: "f7", 100: "f8", 101: "f9", 109: "f10",
       103: "f11", 111: "f12", 24: "equal", 27: "minus", 30: "bracket_right", 33: "bracket_left", 39: "apostrophe",
@@ -169,10 +177,35 @@ final class QemuHost {
     return map
   }()
 
+  private func edge(_ name: String, _ down: Bool) {
+    qmpQueue.async {
+      let event: [String:Any] = ["type":"key","data":["down":down,"key":["type":"qcode","data":name]]]
+      self.request(["execute":"input-send-event","arguments":["events":[event]]])
+      usleep(12_000)
+    }
+  }
+
   func handle(_ command: [String: Any], _ op: String) {
     let u = command["u"] as? Double ?? 0
     let v = command["v"] as? Double ?? 0
     switch op {
+    case "edge":
+      guard let name = Self.qcodes[command["code"] as? Int ?? -1],
+            let down = command["down"] as? Bool else { return }
+      if down {
+        if heldKeys.contains(name) { return }
+        heldKeys.append(name)
+      } else {
+        heldKeys.removeAll { $0 == name }
+      }
+      edge(name, down)
+    case "reset":
+      for name in heldKeys.reversed() { edge(name, false) }
+      heldKeys.removeAll()
+      if buttons != 0 {
+        send([["type":"btn","data":["down":false,"button":buttons == 2 ? "right" : "left"]]])
+        buttons = 0
+      }
     case "stop": qmpQueue.async { self.request(["execute": "system_powerdown"]) }
     case "kill": process?.terminate()
     case "pause": qmpQueue.async { self.request(["execute": "stop"]); emit(["event": "state", "state": "paused", "detail": ""]) }

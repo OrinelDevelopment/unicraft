@@ -160,6 +160,11 @@ class VmScreen(private val server: BlockPos?) : Screen(text("Virtual machines"))
         row("Install media…", !on, "Choose an ISO from the library. It is attached read-only and never copied.", {
             openLibrary(vm.name)
         }, "Eject media", !on && vm.iso != null, null, { Vms.save(vm.copy(iso = null)); note = "Media ejected" })
+        val layout = vm.keyboard ?: GuestLayout.US
+        button(col1, y+20, 196, "Guest keyboard   $layout", !on,
+            "Match the guest keymap. Physical forwards key positions unchanged.") {
+            Vms.save(vm.copy(keyboard = GuestLayout.entries[(layout.ordinal+1)%GuestLayout.entries.size]))
+        }
         row("Delete…", !on, "Removes the machine and its disk", {
             confirm("Delete ${vm.name}?", "Its ${vm.diskGb} GB disk and settings are permanently removed. This cannot be undone.", "Delete") {
                 note = if (Vms.delete(vm.name)) "Deleted ${vm.name}" else "Could not delete"

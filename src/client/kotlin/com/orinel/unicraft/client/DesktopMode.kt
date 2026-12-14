@@ -128,7 +128,6 @@ class DesktopScreen(private val panel: Panel) : Screen(text("macOS desktop")) {
     private fun send(kind: Int, key: Int, at: Pair<Double, Double>? = null) {
         if (session != 1) return
         val code = PanelInput.send(panel, kind, at?.first ?: 0.0, at?.second ?: 0.0, key)
-        if (code != 1) LoggerFactory.getLogger("unicraft").info("Desktop input {} returned {}", kind, code)
         if (code < 0) { session = code; DesktopMode.exit() }
     }
 
@@ -179,6 +178,10 @@ class DesktopScreen(private val panel: Panel) : Screen(text("macOS desktop")) {
             return true
         }
         val mods = PanelInput.modifiers(event)
+        Vms.keyboard(panel)?.let {
+            if (!it.key(event.key(), event.keycode(), mods, true, event.repeat())) onClose()
+            return true
+        }
         shortcut = mods and 0xcc0 != 0
         if (PanelInput.forwards(event.key(), mods, shortcut)) send(PanelInput.KEY, (mods shl 16) or event.key())
         return true
@@ -186,11 +189,18 @@ class DesktopScreen(private val panel: Panel) : Screen(text("macOS desktop")) {
 
     override fun keyReleased(event: KeyEvent): Boolean {
         if (event.isEscape) escapeSince = 0L
+        Vms.keyboard(panel)?.let {
+            if (!it.key(event.key(), event.keycode(), PanelInput.modifiers(event), false, false)) onClose()
+        }
         shortcut = false
         return true
     }
 
     override fun charTyped(event: CharacterEvent): Boolean {
+        Vms.keyboard(panel)?.let {
+            if (!it.text(event.codepoint())) onClose()
+            return true
+        }
         if (!shortcut && event.codepoint() >= 32 && !Character.isISOControl(event.codepoint())) send(PanelInput.TEXT, event.codepoint())
         return true
     }

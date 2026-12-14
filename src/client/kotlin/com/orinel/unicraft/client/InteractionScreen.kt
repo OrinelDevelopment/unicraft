@@ -293,7 +293,6 @@ class InteractionScreen private constructor(val panel: Panel) : Screen(text("Win
 
     override fun keyPressed(event: KeyEvent): Boolean {
         val key = event.key()
-        val mods = PanelInput.modifiers(event)
         if (event.isEscape && event.hasShiftDown()) {
             send(PanelInput.KEY, 41)
             return true
@@ -302,17 +301,29 @@ class InteractionScreen private constructor(val panel: Panel) : Screen(text("Win
             if (!event.repeat()) onClose()
             return true
         }
+        val mods = PanelInput.modifiers(event)
+        Vms.keyboard(panel)?.let {
+            if (!it.key(event.key(), event.keycode(), mods, true, event.repeat())) onClose()
+            return true
+        }
         shortcut = mods and 0xcc0 != 0
         if (PanelInput.forwards(key, mods, shortcut)) send(PanelInput.KEY,(mods shl 16) or key)
         return true
     }
 
     override fun keyReleased(event: KeyEvent): Boolean {
+        Vms.keyboard(panel)?.let {
+            if (!it.key(event.key(), event.keycode(), PanelInput.modifiers(event), false, false)) onClose()
+        }
         shortcut = false
         return true
     }
 
     override fun charTyped(event: CharacterEvent): Boolean {
+        Vms.keyboard(panel)?.let {
+            if (!it.text(event.codepoint())) onClose()
+            return true
+        }
         if (!shortcut && event.codepoint() >= 32 && !Character.isISOControl(event.codepoint())) send(PanelInput.TEXT,event.codepoint())
         return true
     }

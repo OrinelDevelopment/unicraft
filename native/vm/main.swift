@@ -182,6 +182,23 @@ final class Host: NSObject, VZVirtualMachineDelegate, NSWindowDelegate {
   var window: NSWindow!
   var activity: NSObjectProtocol?
   var buttons = 0
+  private var pressed: [UInt16] = []
+  private var flags: UInt = 0
+  private let modifierMasks: [UInt16: UInt] = [
+    56: (1 << 17) | 2, 60: (1 << 17) | 4, 59: (1 << 18) | 1, 62: (1 << 18) | 0x2000,
+    58: (1 << 19) | 0x20, 61: (1 << 19) | 0x40, 55: (1 << 20) | 8, 54: (1 << 20) | 16
+  ]
+
+  private func edge(_ code: UInt16, _ down: Bool) {
+    if down {
+      if pressed.contains(code) { return }
+      pressed.append(code)
+    } else { pressed.removeAll { $0 == code } }
+    if modifierMasks[code] != nil {
+      flags = pressed.reduce(0) { $0 | (modifierMasks[$1] ?? 0) }
+      modifier(code, flags)
+    } else { key(code, down, flags, "") }
+  }
   var shared: SharedFrames?
   var lastSeed: UInt32 = .max
   var timer: Timer?
@@ -410,6 +427,16 @@ final class Host: NSObject, VZVirtualMachineDelegate, NSWindowDelegate {
       mouse(.mouseMoved, u, v)
     case "scroll":
       scroll(u, v, command["dx"] as? Double ?? 0, command["dy"] as? Double ?? 0)
+    case "edge":
+      guard let value = command["code"] as? Int, let code = UInt16(exactly:value),
+            let down = command["down"] as? Bool else { return }
+      edge(code,down)
+    case "reset":
+      for code in pressed.reversed() { edge(code,false) }
+      if buttons != 0 {
+        mouse(buttons == 2 ? .rightMouseUp : .leftMouseUp, u, v)
+        buttons = 0
+      }
     case "key":
       let code = UInt16(command["code"] as? Int ?? 0)
       let flags = UInt(command["flags"] as? Int ?? 0)

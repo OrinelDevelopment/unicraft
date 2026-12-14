@@ -30,6 +30,7 @@ data class VmConfig(
     val fps: Int = 30,
     /** null/"vz": Apple Virtualization. "qemu-x86_64" (emulated) or "qemu-aarch64" (HVF). */
     val backend: String? = null,
+    val keyboard: GuestLayout? = GuestLayout.US,
 )
 
 enum class VmBackend(val id: String?, val label: String) {
@@ -57,7 +58,37 @@ object Vms {
     private val log = LoggerFactory.getLogger("unicraft")
     val root: Path = Path.of(System.getProperty("user.home"), "Library", "Application Support", "Unicraft", "VMs")
 
-    class Running(val name: String, val process: Process, val input: BufferedWriter) {
+    class Running(val name: String, val process: Process, val input: BufferedWriter, layout: GuestLayout) {
+        val keyboard = GuestKeyboard(layout) { enqueue(it) }
+        private val commands = java.util.concurrent.ArrayBlockingQueue<String>(256)
+        private val writer = Thread.ofVirtual().name("unicraft-input-$name").start {
+            try {
+                while (true) {
+                    val line = commands.take()
+                    if (line.isEmpty()) break
+                    input.write(line)
+                    input.newLine()
+                    input.flush()
+                }
+            } catch (_: java.io.IOException) {
+                // Pipe closure is normal during guest shutdown.
+            } finally { runCatching { input.close() } }
+        }
+
+        fun enqueue(line: String): Boolean {
+            if (!process.isAlive || !writer.isAlive) return false
+            if (commands.offer(line)) return true
+            // Never block Minecraft on an unresponsive guest. End input and clear held keys.
+            commands.clear()
+            commands.offer("""{"op":"reset"}""")
+            return false
+        }
+
+        fun closeInput() {
+            commands.clear()
+            commands.offer("""{"op":"reset"}""")
+            commands.offer("")
+        }
         @Volatile var state = "starting"
         @Volatile var detail = ""
         @Volatile var frames: String? = null
@@ -77,7 +108,7 @@ object Vms {
     }.getOrDefault(emptyList())
 
     fun load(name: String): VmConfig? = runCatching {
-        Desktop.json.fromJson(Files.readString(dir(name).resolve("vm.json")), VmConfig::class.java)?.copy(name = name)
+        Desktop.json.fromJson(Files.readString(dir(name).resolve("vm.json")), VmConfig::class.java)?.let { it.copy(name = name, keyboard = it.keyboard ?: GuestLayout.US) }
     }.getOrNull()
 
     fun save(config: VmConfig) {
@@ -147,7 +178,7 @@ object Vms {
             val process = ProcessBuilder(exe.toString(), dir(name).toString())
                 .redirectError(dir(name).resolve("helper.log").toFile())
                 .start()
-            val run = Running(name, process, process.outputWriter())
+            val run = Running(name, process, process.outputWriter(), config.keyboard ?: GuestLayout.US)
             running[name] = run
             last.remove(name)
             Thread.ofVirtual().name("unicraft-vm-$name").start { read(run) }
@@ -177,7 +208,7 @@ object Vms {
 
     private fun command(name: String, json: String): Boolean {
         val run = running[name] ?: return false
-        return runCatching { run.input.write(json); run.input.newLine(); run.input.flush(); true }.getOrDefault(false)
+        return run.enqueue(json)
     }
 
     fun stop(name: String) = command(name, """{"op":"stop"}""")
@@ -192,6 +223,7 @@ object Vms {
         for ((name, run) in running) {
             if (run.process.isAlive) continue
             running.remove(name)
+            run.closeInput()
             val code = run.process.exitValue()
             val reason = when {
                 run.state == "suspended" -> "suspended"
@@ -230,7 +262,7 @@ object Vms {
 
     /** Unicraft exits: guests get an ACPI shutdown request (the helper forces it after 20 s). */
     fun shutdown() {
-        running.values.forEach { runCatching { it.input.close() } }
+        running.values.forEach { it.closeInput() }
     }
 
     /** Running VM displays become sources; helper windows never appear as plain windows. */
@@ -243,44 +275,14 @@ object Vms {
         return rows.filter { it.pid !in helpers } + vms
     }
 
-    // --- Input: Unicraft pointer and keys → helper commands (US keyboard layout for text). ---
-
-    private val codes = mapOf(
-        4 to 0, 5 to 11, 6 to 8, 7 to 2, 8 to 14, 9 to 3, 10 to 5, 11 to 4, 12 to 34, 13 to 38, 14 to 40, 15 to 37,
-        16 to 46, 17 to 45, 18 to 31, 19 to 35, 20 to 12, 21 to 15, 22 to 1, 23 to 17, 24 to 32, 25 to 9, 26 to 13,
-        27 to 7, 28 to 16, 29 to 6, 30 to 18, 31 to 19, 32 to 20, 33 to 21, 34 to 23, 35 to 22, 36 to 26, 37 to 28,
-        38 to 25, 39 to 29, 40 to 36, 41 to 53, 42 to 51, 43 to 48, 44 to 49, 45 to 27, 46 to 24, 47 to 33, 48 to 30,
-        49 to 42, 51 to 41, 52 to 39, 53 to 50, 54 to 43, 55 to 47, 56 to 44,
-        58 to 122, 59 to 120, 60 to 99, 61 to 118, 62 to 96, 63 to 97, 64 to 98, 65 to 100, 66 to 101, 67 to 109,
-        68 to 103, 69 to 111, 74 to 115, 75 to 116, 76 to 117, 77 to 119, 78 to 121, 79 to 124, 80 to 123, 81 to 125, 82 to 126,
-    )
-    private const val SHIFT = 1 shl 17
-    private const val CONTROL = 1 shl 18
-    private const val OPTION = 1 shl 19
-    private const val COMMAND = 1 shl 20
-    /** Index = macOS virtual keycode on a US layout (gaps are non-character keys). */
-    private val plain = "asdfhgzxcv bqweryt123465=97-80]ou[ip lj'k;\\,/nm.  `"
-    private val shifted = mapOf('!' to '1', '@' to '2', '#' to '3', '$' to '4', '%' to '5', '^' to '6', '&' to '7',
-        '*' to '8', '(' to '9', ')' to '0', '_' to '-', '+' to '=', '{' to '[', '}' to ']', '|' to '\\', ':' to ';',
-        '"' to '\'', '<' to ',', '>' to '.', '?' to '/', '~' to '`')
-
-    /** US layout: character → (virtual keycode, needs Shift). */
-    private fun keyFor(c: Char): Pair<Int, Boolean>? {
-        if (c == ' ') return 49 to false
-        val lower = c.lowercaseChar()
-        val base = shifted[c] ?: lower
-        val index = plain.indexOf(base)
-        if (index < 0 || base == ' ') return null
-        return index to (c != lower || shifted.containsKey(c))
-    }
-
-    private fun quote(text: String) = com.google.gson.JsonPrimitive(text).toString()
+    fun keyboard(panel: Panel) = panel.source?.vm?.let { running[it]?.keyboard }
 
     fun input(panel: Panel, kind: Int, u: Double, v: Double, key: Int): Int {
         val name = panel.source?.vm ?: return -1
         if (!running.containsKey(name)) return -1
         val ok = when (kind) {
-            PanelInput.BEGIN, PanelInput.END -> true
+            PanelInput.BEGIN -> true
+            PanelInput.END -> running[name]?.keyboard?.reset() ?: false
             PanelInput.LEFT, PanelInput.RIGHT ->
                 command(name, """{"op":"down","u":$u,"v":$v,"button":$kind,"clicks":${if (key == 2) 2 else 1}}""")
             PanelInput.DRAG -> command(name, """{"op":"drag","u":$u,"v":$v}""")
@@ -291,21 +293,7 @@ object Vms {
                 val dy = key.toShort() / 100.0
                 command(name, """{"op":"scroll","u":$u,"v":$v,"dx":$dx,"dy":$dy}""")
             }
-            PanelInput.TEXT -> {
-                val c = key.toChar()
-                val (code, shift) = keyFor(c) ?: return 0
-                command(name, """{"op":"key","code":$code,"flags":${if (shift) SHIFT else 0},"text":${quote(c.toString())}}""")
-            }
-            PanelInput.KEY -> {
-                val code = codes[key and 0xffff] ?: return 0
-                val mods = key shr 16
-                var flags = 0
-                if (mods and 3 != 0) flags = flags or SHIFT
-                if (mods and 192 != 0) flags = flags or CONTROL
-                if (mods and 768 != 0) flags = flags or OPTION
-                if (mods and 3072 != 0) flags = flags or COMMAND
-                command(name, """{"op":"key","code":$code,"flags":$flags}""")
-            }
+            PanelInput.KEY -> command(name, """{"op":"key","code":53,"flags":0}""")
             else -> false
         }
         return if (ok) 1 else -1
