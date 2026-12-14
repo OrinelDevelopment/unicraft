@@ -9,3 +9,4 @@ void unicraft_close(int32_t);
 int32_t unicraft_status(int32_t);
 int64_t unicraft_frame_size(int32_t);
 int32_t unicraft_copy_frame(int32_t, void *, int32_t, int32_t);
+int32_t unicraft_input(int32_t, int32_t, double, double, int32_t);

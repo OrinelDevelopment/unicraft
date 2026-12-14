@@ -24,6 +24,7 @@ object NativeBridge {
     external fun close(slot: Int)
     external fun getVersion(): Int
     external fun stop()
+    external fun input(slot: Int, kind: Int, x: Double, y: Double, key: Int): Int
 
     // High 32 bits = width, low 32 bits = height. Zero means no pending frame.
     external fun frameSize(slot: Int): Long

@@ -31,3 +31,6 @@ JNIEXPORT jint JNICALL BRIDGE(copyFrame)(RECEIVER, jint slot, jobject buffer, ji
     if (!ptr || capacity / 4 / w < h) return -2;
     return unicraft_copy_frame(slot, ptr, w, h);
 }
+JNIEXPORT jint JNICALL BRIDGE(input)(RECEIVER, jint slot, jint kind, jdouble x, jdouble y, jint key) {
+    return unicraft_input(slot, kind, x, y, key);
+}

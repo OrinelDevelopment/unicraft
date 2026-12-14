@@ -31,6 +31,7 @@ app.setActivationPolicy(.regular)
 let w = NSWindow(
   contentRect: NSRect(x: Int(CommandLine.arguments[2])!, y: 200, width: 420, height: 220),
   styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
+w.collectionBehavior = [.canJoinAllSpaces]
 w.title = CommandLine.arguments[1]
 let surface = Surface()
 w.contentView = surface

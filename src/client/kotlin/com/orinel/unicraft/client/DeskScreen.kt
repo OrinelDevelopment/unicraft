@@ -3,6 +3,7 @@ package com.orinel.unicraft.client
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.Button
 import net.minecraft.client.gui.screens.Screen
+import net.minecraft.client.gui.screens.ConfirmScreen
 import net.minecraft.network.chat.Component
 import java.util.Locale
 
@@ -99,7 +100,18 @@ class DeskScreen(private var selected: Panel? = null) : Screen(text("Unicraft"))
     }
 
     private fun interact(p: Panel) {
-        note = if (p.texture.ready) "View only" else "Waiting for a frame"
+        val source = p.source ?: return
+        if (!p.texture.ready || NativeBridge.status(p.slot) != 1) {
+            note = "Waiting for a frame"
+            return
+        }
+        minecraft.gui.setScreen(ConfirmScreen({ yes ->
+            if (yes && p in panels && p.source === source) minecraft.gui.setScreen(InteractionScreen(p))
+            else minecraft.gui.setScreen(DeskScreen(p))
+        }, text("Allow input for this session?"),
+            text("Clicks and typed text will go to ${source.label.take(90)} (#${source.id}). " +
+                "Requires macOS Accessibility access. Esc or leaving the game window ends control."),
+            text("Allow once"), text("Cancel")))
     }
 
     private fun picker() {
