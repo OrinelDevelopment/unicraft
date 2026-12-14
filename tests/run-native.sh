@@ -16,6 +16,9 @@ cleanup() {
 trap cleanup EXIT
 xcrun swiftc native/macos/Frame*.swift tests/frame-transfer/main.swift -o "$tmp/transfer"
 "$tmp/transfer"
+# VM framebuffer reader (no guest or capture permission needed).
+xcrun swiftc native/macos/*.swift tests/native/shared/main.swift -o "$tmp/shared"
+"$tmp/shared"
 if [ "${1:-}" != "--live" ]; then exit 0; fi
 xcrun swiftc tests/native/Fixture.swift -o "$tmp/Fixture"
 xcrun swiftc native/macos/*.swift tests/native/capture/main.swift -o "$tmp/capture"

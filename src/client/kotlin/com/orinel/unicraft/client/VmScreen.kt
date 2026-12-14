@@ -104,7 +104,7 @@ class VmScreen(private val server: BlockPos?) : Screen(text("Virtual machines"))
 
     private fun show(name: String) {
         val source = Vms.resolve(emptyList()).firstOrNull { it.vm == name } ?: run { note = "No display yet"; return }
-        val existing = Desktop.all.firstOrNull { it.source?.vm == name }
+        val existing = Desktop.panels.firstOrNull { it.source?.vm == name }
         if (existing != null) { Dock.restore(existing); Dock.look(existing); onClose(); return }
         val slot = Desktop.freeSlot() ?: run { note = "All slots are in use"; return }
         val panel = Panel(slot)
