@@ -32,12 +32,12 @@ Panels have an optional 3D frame with a title bar:
 
 - **Close**, **Minimize** and **Maximize** buttons act on the real macOS window.
 - Dragging the **title bar** moves the panel in its plane.
-- Drag any **side or corner** with the left mouse button, even with frames hidden. Native windows resize through macOS. Displays, VMs and apps that reject resizing scale in the world with their aspect ratio intact. Block-mounted monitors keep their block size.
+- Drag any **side or corner** with the left mouse button, even with frames hidden. By default this scales the panel in the world and keeps its aspect ratio. Set **U → Settings → Resize** to *Native window* (or override one panel under Quality) to resize the real macOS window instead; the panel then follows the window at the same text sharpness. Displays, VMs and apps that reject resizing always scale in the world. Block-mounted monitors keep their block size.
 - Overlapping panels keep a stacking order. The one you interact with comes to the front.
 
 ### Direct control
 
-Aim at a live panel and **left-click, right-click or scroll**. The cursor moves freely over the world. By default, you can drag and select text while movement keys, chat and other Minecraft bindings remain available. Hold Shift while scrolling from the world to change hotbar slots over a panel. Shift + right-click on a monitor keeps its block controls accessible.
+Aim at a live panel and **left-click, right-click or scroll**: the crosshair is the pointer. Mouse look, movement keys, chat and other Minecraft bindings stay active and no menu opens. Hover follows the crosshair, and you drag (for example to select text or move a slider) by holding the button and turning your view. Use **Ctrl+I** when you want a free mouse cursor over the world instead. Hold Shift while scrolling from the world to change hotbar slots over a panel. Shift + right-click on a monitor keeps its block controls accessible.
 
 Open **U → Settings → Keyboard capture** to cycle through three saved modes.
 

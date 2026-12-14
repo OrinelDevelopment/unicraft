@@ -189,6 +189,7 @@ class PanelScale(private val panel: Panel, edges: Int) {
         if (!next.isFinite()) return
         val delta = (next/width - 1) * 0.5
         val shift = Vector3f((dx*delta).toFloat(), (dy*delta).toFloat(), 0f).rotate(rotation)
+        if (panel.scaleReference == 0f) panel.scaleReference = width.toFloat()
         panel.width = next
         panel.density = 0.0
         panel.x = center.x + shift.x

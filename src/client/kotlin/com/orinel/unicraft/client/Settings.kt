@@ -22,6 +22,7 @@ data class Settings(
     var vmCpus: Int = 4,
     var vmMemoryGb: Int = 4,
     var vmDiskGb: Int = 32,
+    var nativeResize: Boolean = false,
     var keyboardMode: KeyboardMode? = KeyboardMode.SHORTCUT,
 ) {
     fun sanitize() = apply {

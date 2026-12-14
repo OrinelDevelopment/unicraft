@@ -32,36 +32,14 @@ object PanelInput {
     fun modifiers(event: KeyEvent) = event.modifiers() and 0x0fc3
 }
 
-// The empty Screen releases the Minecraft cursor while world rendering continues.
-class InteractionScreen private constructor(val panel: Panel, private val captureOnOpen: Boolean) : Screen(text("Window control")) {
+// Ctrl+I installs this as a Screen. Ordinary interaction uses the same gesture logic
+// without opening a GUI, changing mouse grab or releasing movement keys.
+class InteractionScreen internal constructor(val panel: Panel, private val captureOnOpen: Boolean,
+                                            private val direct: Boolean = false) : Screen(text("Window control")) {
     companion object {
         private val log = LoggerFactory.getLogger("unicraft")
         var active: InteractionScreen? = null
             private set
-
-        // Opening the screen before vanilla dispatch lets MouseHandler own the original
-        // down, drag and release. The native session still validates the target and OS permissions.
-        @JvmStatic fun direct(button: Int, shift: Boolean): Boolean {
-            if (!Keys.ready || Placement.panel != null) return false
-            val mc = Minecraft.getInstance()
-            if (mc.level == null || !mc.mouseHandler.isMouseGrabbed) return false
-            if (button == 2 && shift) return PanelHotbar.toggle(mc)
-            if (button != 1 && button != 3) return false
-            val hit = Spatial.pick() ?: return false
-            if (shift && button == 3 && hit.panel.monitor != null) return false
-            request(hit.panel, false)
-            val screen = mc.gui.screen() as? InteractionScreen ?: return true
-            screen.openingHit = hit
-            return false
-        }
-
-        @JvmStatic fun scroll(): Boolean {
-            val mc = Minecraft.getInstance()
-            if (!Keys.ready || mc.level == null || !mc.mouseHandler.isMouseGrabbed || mc.hasShiftDown()) return false
-            val hit = Spatial.pick()?.takeIf { it.region == Region.CONTENT } ?: return false
-            request(hit.panel, false)
-            return mc.gui.screen() !is InteractionScreen
-        }
 
         @JvmStatic fun request(panel: Panel) = request(panel, true)
 
@@ -79,7 +57,7 @@ class InteractionScreen private constructor(val panel: Panel, private val captur
     private val source = panel.source
     private var result = 0
     private var held = 0
-    private var openingHit: SurfaceHit? = null
+    val dragging get() = held != 0
     private var lastHit: SurfaceHit? = null
     private var shortcut = false
     private var lastMove = 0L
@@ -100,6 +78,7 @@ class InteractionScreen private constructor(val panel: Panel, private val captur
     private var startPanel = Vec3.ZERO
     private var lastResize = 0L
     private var sentSize = DoubleArray(2)
+    private var nativeWorked = false
 
     override fun isPauseScreen() = false
     private val captureKeys = CaptureKeys()
@@ -109,9 +88,9 @@ class InteractionScreen private constructor(val panel: Panel, private val captur
     private var probesLeft = 0
     private var detectedText = false
 
-    private fun capture(detected: Boolean = false) {
+    internal fun capture(detected: Boolean = false) {
         probeHit = null
-        if (keyboardCaptured || result != 1 || !valid()) return
+        if (keyboardCaptured || !ensureInput()) return
         KeyMapping.releaseAll()
         detectedText = detected
         captureKeys.begin()
@@ -134,7 +113,7 @@ class InteractionScreen private constructor(val panel: Panel, private val captur
         probesLeft = 2
     }
 
-    private fun checkTextFocus() {
+    internal fun checkTextFocus() {
         val point = probeHit ?: return
         if (--probesLeft <= 0) probeHit = null
         val code = PanelInput.send(panel, PanelInput.TEXT_FOCUS, point.u, point.v)
@@ -169,12 +148,32 @@ class InteractionScreen private constructor(val panel: Panel, private val captur
 
     override fun isInputCaptured() = keyboardCaptured
     override fun extractBackground(graphics: GuiGraphicsExtractor) {}
-    override fun extractRenderState(graphics: GuiGraphicsExtractor) {
+    override fun extractRenderState(graphics: GuiGraphicsExtractor) = drawIndicator(graphics)
+
+    internal fun drawIndicator(graphics: GuiGraphicsExtractor) {
         if (!keyboardCaptured) return
         val label = "Keyboard  ·  Esc"
-        val x = width - font.width(label) - 10
-        graphics.fill(x-5, 5, width-5, 20, 0xb014202c.toInt())
+        val x = graphics.guiWidth() - font.width(label) - 10
+        graphics.fill(x-5, 5, graphics.guiWidth()-5, 20, 0xb014202c.toInt())
         graphics.text(font, label, x, 9, 0xff8fe4da.toInt())
+    }
+
+    override fun onClose() {
+        if (direct) Crosshair.reset() else super.onClose()
+    }
+
+    private fun ensureInput(): Boolean {
+        if (!valid()) return false
+        if (result == 0) {
+            val code = PanelInput.send(panel,PanelInput.BEGIN)
+            if (code != 1) {
+                if (gesture == Gesture.CONTENT) Placement.hint(if (code == -2)
+                    "Allow macOS Accessibility access" else "Window input unavailable")
+                return false
+            }
+            result = 1
+        }
+        return result == 1
     }
 
     override fun added() {
@@ -187,13 +186,13 @@ class InteractionScreen private constructor(val panel: Panel, private val captur
     }
 
     private fun valid() = minecraft.isWindowActive && minecraft.level != null && minecraft.player?.isAlive == true &&
-        panel.hotbar == null && !panel.minimized && panel in Desktop.all && source != null && panel.source === source &&
+        panel.hotbar == null && !panel.minimized && (panel in Desktop.panels || Desktop.monitors.containsValue(panel)) && source != null && panel.source === source &&
         panel.texture.ready && NativeBridge.status(panel.slot) == 1
 
     override fun removed() {
         if (active === this) active = null
         finishResize()
-        PanelInput.send(panel, PanelInput.END)
+        if (result != 0) PanelInput.send(panel, PanelInput.END)
         if (keyboardCaptured) minecraft.textInputManager().stopTextInput(this)
         captureKeys.end()
         shortcut = false
@@ -202,6 +201,7 @@ class InteractionScreen private constructor(val panel: Panel, private val captur
     }
 
     override fun tick() {
+        if (direct && result == 0 && valid()) return
         if (result == 1 && valid()) {
             checkTextFocus()
             if (result == 1) return
@@ -221,8 +221,7 @@ class InteractionScreen private constructor(val panel: Panel, private val captur
     }
 
     private fun send(kind: Int, key: Int, hit: SurfaceHit? = null): Boolean {
-        if (result != 1) return false
-        if (!valid()) { onClose(); return false }
+        if (!ensureInput()) return false
         val code = PanelInput.send(panel, kind, hit?.u ?: 0.0, hit?.v ?: 0.0, key)
         // 0: dropped during a brief validation failure (AX timeout, window animation).
         if (code < 0) { result = code; tick() }
@@ -239,7 +238,7 @@ class InteractionScreen private constructor(val panel: Panel, private val captur
 
     /** World point under the cursor on the plane frozen at press time. */
     private fun planar(x: Double, y: Double): Pair<Double, Double>? {
-        val ray = ray(x, y) ?: return null
+        val ray = (if (direct) Spatial.ray() else ray(x, y)) ?: return null
         val n = Vector3f(axisX).cross(axisY)
         val denom = ray.direction.x*n.x + ray.direction.y*n.y + ray.direction.z*n.z
         if (abs(denom) < 1e-6) return null
@@ -262,11 +261,9 @@ class InteractionScreen private constructor(val panel: Panel, private val captur
 
     override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
         if (held != 0 || (!event.isLeftMouse && !event.isRightMouse)) return true
-        val first = openingHit
-        openingHit = null
         if (result != 1 || !valid()) return true
-        val ray = (if (first != null) Spatial.ray() else ray(event.x(),event.y())) ?: return true
-        val point = first ?: Spatial.pick(event.x()/width, event.y()/height) ?: return true
+        val ray = ray(event.x(),event.y()) ?: return true
+        val point = Spatial.pick(event.x()/width, event.y()/height) ?: return true
         if (point.panel !== panel) {
             request(point.panel, false)
             val next = active
@@ -276,11 +273,11 @@ class InteractionScreen private constructor(val panel: Panel, private val captur
         return beginPress(point, ray, event, doubleClick)
     }
 
-    private fun beginPress(point: SurfaceHit, ray: Ray, event: MouseButtonEvent, doubleClick: Boolean): Boolean {
-        if (result != 1) return true
+    internal fun beginPress(point: SurfaceHit, ray: Ray, event: MouseButtonEvent, doubleClick: Boolean): Boolean {
+        if (!valid()) return true
         probeHit = null
-        panel.raise()
         if (event.isLeftMouse && point.region == Region.BUTTON) { button(point.button); return true }
+        if (point.region != Region.CONTENT && !event.isLeftMouse) return true
         held = event.button()
         lastHit = point
         when (point.region) {
@@ -291,7 +288,8 @@ class InteractionScreen private constructor(val panel: Panel, private val captur
                 resizing = point.edges
                 lastResize = 0L
                 scaleDrag = PanelScale(panel, resizing)
-                startBounds = if (panel.kind.resizable) NativeBridge.bounds(panel.slot)
+                nativeWorked = false
+                startBounds = if (panel.nativeResize) NativeBridge.bounds(panel.slot)
                     ?.takeIf { it[2] > 0 && it[3] > 0 } else null
                 startBounds?.let {
                     panel.density = it[2] / panel.width
@@ -301,25 +299,58 @@ class InteractionScreen private constructor(val panel: Panel, private val captur
             else -> {
                 gesture = Gesture.CONTENT
                 val button = if (event.isLeftMouse) PanelInput.LEFT else PanelInput.RIGHT
-                if (send(button, if (doubleClick) 2 else 1, point) && event.isLeftMouse) contentPressed(point)
+                if (send(button, if (doubleClick) 2 else 1, point)) {
+                    panel.raise()
+                    if (event.isLeftMouse) contentPressed(point)
+                } else { held = 0; gesture = Gesture.NONE }
             }
         }
         return true
     }
 
+    internal fun move(hit: SurfaceHit) = send(PanelInput.MOVE, 0, hit)
+
+    internal fun dragAtCenter(hit: SurfaceHit?) {
+        if (gesture == Gesture.CONTENT) {
+            if (hit == null || hit.panel !== panel || hit.region != Region.CONTENT) {
+                onClose()
+                return
+            }
+            if (hit.u != lastHit?.u || hit.v != lastHit?.v) {
+                lastHit = hit
+                send(PanelInput.DRAG,0,hit)
+            }
+        } else if (planar(0.0,0.0) == null) onClose() else dragFrame(0.0,0.0)
+    }
+
+    internal fun releaseAtCenter(button: Int, hit: SurfaceHit?) {
+        if (held != button) return
+        if (gesture == Gesture.CONTENT) {
+            val end = hit?.takeIf { it.panel === panel && it.region == Region.CONTENT } ?: lastHit
+            if (end != null && !send(PanelInput.UP,0,end)) { onClose(); return }
+        } else dragFrame(0.0,0.0,true)
+        finishResize()
+        held = 0
+        lastHit = null
+    }
+
     override fun mouseDragged(event: MouseButtonEvent, dx: Double, dy: Double): Boolean {
         if (held != event.button()) return true
+        if (gesture == Gesture.CONTENT) hit(event.x(),event.y())?.let { lastHit = it; send(PanelInput.DRAG,0,it) }
+        else dragFrame(event.x(),event.y())
+        return true
+    }
+
+    private fun dragFrame(x: Double,y: Double, final: Boolean = false) {
         when (gesture) {
-            Gesture.CONTENT -> hit(event.x(),event.y())?.let { lastHit = it; send(PanelInput.DRAG,0,it) }
-            Gesture.MOVE -> planar(event.x(), event.y())?.let { (ax, ay) ->
+            Gesture.MOVE -> planar(x,y)?.let { (ax, ay) ->
                 panel.x = startPanel.x + axisX.x*ax + axisY.x*ay
                 panel.y = startPanel.y + axisX.y*ax + axisY.y*ay
                 panel.z = startPanel.z + axisX.z*ax + axisY.z*ay
             }
-            Gesture.RESIZE -> planar(event.x(), event.y())?.let { (ax, ay) -> resize(ax, ay, false) }
-            Gesture.NONE -> {}
+            Gesture.RESIZE -> planar(x,y)?.let { (ax, ay) -> resize(ax, ay, final) }
+            else -> {}
         }
-        return true
     }
 
     /** Drag deltas in blocks → native points at the panel's density. Throttled to ~30 Hz. */
@@ -347,11 +378,13 @@ class InteractionScreen private constructor(val panel: Panel, private val captur
         lastResize = now
         sentSize = doubleArrayOf(w, h)
         val code = NativeBridge.manage(panel.slot, WindowOp.RESIZE.code, w, h, e and (Edges.LEFT or Edges.TOP))
-        when (code) {
-            1 -> panel.syncNative(e)
-            -2 -> Placement.hint("Allow macOS Accessibility access to resize windows")
+        when {
+            code == 1 -> { nativeWorked = true; panel.syncNative(e) }
+            code == -2 -> Placement.hint("Allow macOS Accessibility access to resize windows")
+            // A window that already resized in this gesture failed transiently (mid-animation):
+            // keep resizing natively. Only apps that never accept a size scale in the world.
+            nativeWorked -> { sentSize = doubleArrayOf(0.0, 0.0); lastResize = 0L }
             else -> {
-                // Fixed-size apps can still be scaled in the world.
                 startBounds = null
                 scaleDrag?.apply(ax, ay)
             }
@@ -410,10 +443,14 @@ class InteractionScreen private constructor(val panel: Panel, private val captur
 
     override fun mouseScrolled(x: Double, y: Double, scrollX: Double, scrollY: Double): Boolean {
         if (held == 0) hit(x,y)?.takeIf { it.region == Region.CONTENT }?.let {
-            fun units(delta: Double) = (100*delta).roundToInt().coerceIn(-32767,32767) and 65535
-            send(PanelInput.SCROLL,units(scrollX) shl 16 or units(scrollY),it)
+            wheel(it,scrollX,scrollY)
         }
         return true
+    }
+
+    internal fun wheel(point: SurfaceHit, scrollX: Double, scrollY: Double) {
+        fun units(delta: Double) = (100*delta).roundToInt().coerceIn(-32767,32767) and 65535
+        send(PanelInput.SCROLL,units(scrollX) shl 16 or units(scrollY),point)
     }
 
     override fun keyPressed(event: KeyEvent): Boolean {

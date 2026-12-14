@@ -16,6 +16,9 @@ class Panel(val slot: Int) {
     var fps = 30
     /** Hidden in the world; the native window is minimized when it is a window source. */
     var minimized = false
+    var resizeOverride: Boolean? = null
+    val nativeResize get() = kind.resizable && (resizeOverride ?: Settings.current.nativeResize)
+    var scaleReference = 0f
     var hotbar: Int? = null
     /** Larger is in front. Coplanar panels are offset along their normal by rank. */
     var order = 0
@@ -40,7 +43,7 @@ class Panel(val slot: Int) {
     val live get() = source != null && NativeBridge.status(slot) == 1 && texture.ready
     val height get() = width / texture.aspect
 
-    fun layout() = Layout(x,y,z,yaw,pitch,width,limit,fps,roll,ref?.kind,ref?.key,minimized,order,!framed,density,hotbar)
+    fun layout() = Layout(x,y,z,yaw,pitch,width,limit,fps,roll,ref?.kind,ref?.key,minimized,order,!framed,density,hotbar,resizeOverride,scaleReference)
 
     fun place(player: net.minecraft.client.player.LocalPlayer) {
         val center = player.eyePosition.add(player.lookAngle.scale(3.0))
@@ -88,6 +91,7 @@ class Panel(val slot: Int) {
             else NativeBridge.open(slot, next.type.native, next.id, next.pid, edge, rate)
         if (opened != 1) return false
         texture.close()
+        scaleReference = 0f
         source = next
         ref = next.ref()
         tuned = 0
@@ -97,6 +101,7 @@ class Panel(val slot: Int) {
     }
 
     fun detach() {
+        Crosshair.detach(this)
         if (InteractionScreen.active?.panel === this) InteractionScreen.active?.onClose()
         NativeBridge.close(slot)
         texture.close()
@@ -158,6 +163,7 @@ object Desktop {
     fun restoreOrders() { orders = all.maxOfOrNull { it.order } ?: 0 }
 
     fun clear() {
+        Crosshair.reset()
         Placement.finish(false)
         DesktopMode.exit()
         all.forEach { it.detach() }

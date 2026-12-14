@@ -60,7 +60,8 @@ object Keys {
             isKeyboard(event) || isControl(event) -> {
                 if (Placement.panel != null) return true
                 val hit = Spatial.pick()
-                if (hit != null) InteractionScreen.request(hit.panel)
+                if (hit != null && isKeyboard(event)) Crosshair.capture(hit.panel)
+                else if (hit != null) InteractionScreen.request(hit.panel)
                 else Placement.hint("Aim at a live window")
             }
             isRealign(event) -> {

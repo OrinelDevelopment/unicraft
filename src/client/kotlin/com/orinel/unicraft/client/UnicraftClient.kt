@@ -16,6 +16,7 @@ object UnicraftClient : ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register { client ->
             Layouts.sync(client)
             Placement.tick(client)
+            Crosshair.tick()
             Reconnect.tick()
             SourceCatalog.tick()
             Vms.tick()

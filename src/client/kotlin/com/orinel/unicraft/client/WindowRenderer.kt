@@ -40,6 +40,7 @@ object WindowRenderer {
         val stack = context.poseStack()
         val panels = Desktop.all.sortedBy { it.order }
         panels.forEachIndexed { rank, p -> p.lift = if (p.monitor != null) 0.0 else rank * 0.0025 }
+        Crosshair.frame()
         val height = Minecraft.getInstance().window.height.toDouble()
         val focal = abs(state.projectionMatrix.m11()).coerceAtLeast(0.01f) * height / 2
         for (panel in panels) {
@@ -58,7 +59,7 @@ object WindowRenderer {
             if (!visible && panel.texture.ready && controlling?.panel !== panel) continue
             val size = panel.texture.size
             if (!panel.texture.update() || !visible) continue
-            if (size != panel.texture.size || frame % 30 == 0L) panel.syncNative(controlling?.resizing ?: 0)
+            if (size != panel.texture.size || frame % 30 == 0L) panel.syncNative((controlling ?: Crosshair.resizing)?.takeIf { it.panel === panel }?.resizing ?: 0)
             val c = Chrome(panel.width, panel.height)
             val half = c.halfW.toFloat()
             val h = c.halfH.toFloat()
@@ -67,7 +68,7 @@ object WindowRenderer {
             stack.translate(origin.x - camera.x, origin.y - camera.y, origin.z - camera.z)
             stack.rotate(Spatial.rotation(panel))
             val material = panel.texture.material
-            val hover = if (controlling?.panel === panel) controlling.hover else null
+            val hover = (controlling?.hover ?: Crosshair.hover)?.takeIf { it.panel === panel }
             context.submitNodeCollector().submitCustomGeometry(stack, material) { pose, buffer ->
                 if (panel.framed) chrome(pose, buffer, c, focus, hover, panel.monitor == null)
                 val f = flags(focus, CONTENT)
@@ -130,7 +131,7 @@ object WindowRenderer {
         val (limit, rate) = if (!settings.adaptive || InteractionScreen.active?.panel === panel
             || DesktopMode.panel === panel) cap to fps
         else {
-            val pixels = panel.width * focal / distance.coerceAtLeast(0.05) * 1.3
+            val pixels = (panel.scaleReference.takeIf { it > 0 } ?: panel.width) * focal / distance.coerceAtLeast(0.05) * 1.3
             val edge = Desktop.limits.firstOrNull { it >= pixels } ?: Desktop.limits.last()
             val limit = edge.coerceIn(640, cap)
             when {

@@ -19,7 +19,9 @@ final class WindowControl {
   private func element(_ stream: CaptureStream) -> AXUIElement? {
     if let held = minimized[stream.windowID] { return held }
     guard let rect = stream.bounds() else { return nil }
-    if let cached = known[stream.windowID], axGeometry(cached) == rect { return cached }
+    // A cached element was uniquely matched to this window earlier and stays valid while the
+    // window lives, even mid-resize when CG and AX frames briefly disagree.
+    if let cached = known[stream.windowID], axGeometry(cached) != nil { return cached }
     let app = AXUIElementCreateApplication(stream.pid)
     AXUIElementSetMessagingTimeout(app, 0.3)
     // AXWindows can be empty for windows that join all Spaces; also consult children,

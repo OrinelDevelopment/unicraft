@@ -20,6 +20,7 @@ data class Layout(
     val kind: String? = null, val key: String? = null, val minimized: Boolean = false,
     val order: Int = 0, val frameless: Boolean = false, val density: Double = 0.0,
     val hotbar: Int? = null,
+    val resizeOverride: Boolean? = null, val scaleReference: Float = 0f,
 ) {
     fun panel(slot: Int): Panel {
         require(listOf(x,y,z).all { it.isFinite() } && yaw.isFinite() && pitch.isFinite() && roll.isFinite())
@@ -35,6 +36,8 @@ data class Layout(
             it.fps = fps.takeIf { rate -> rate in Desktop.rates } ?: 30
             it.ref = if (kind != null && key != null) SourceRef(kind, key.take(200)) else null
             it.minimized = minimized
+            it.resizeOverride = resizeOverride
+            it.scaleReference = scaleReference.takeIf { v -> v.isFinite() && v > 0 } ?: 0f
             it.hotbar = hotbar?.takeIf { slot -> slot in 0..8 && !minimized }
             it.order = order.coerceAtLeast(0)
             it.framed = !frameless

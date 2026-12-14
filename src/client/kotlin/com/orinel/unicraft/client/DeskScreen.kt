@@ -247,6 +247,16 @@ class DeskScreen(private var selected: Panel? = null, private var view: View = V
             Layouts.save()
             rebuildWidgets()
         }
+        val override = when (p.resizeOverride) {
+            null -> "Use global default"
+            true -> "Native window"
+            false -> "Panel only"
+        }
+        button(8,110,w-16,"Resize   $override", p.kind.resizable) {
+            p.resizeOverride = when (p.resizeOverride) { null -> false; false -> true; true -> null }
+            Layouts.save()
+            rebuildWidgets()
+        }
         button(8,50,w-16,"Longest edge    ${p.limit} px") {
             p.limit = Desktop.limits[(Desktop.limits.indexOf(p.limit)+1)%Desktop.limits.size]
             apply()
@@ -261,7 +271,7 @@ class DeskScreen(private var selected: Panel? = null, private var view: View = V
         val s = Settings.current
         fun cycle(values: List<Int>, current: Int) = values[(values.indexOf(current).coerceAtLeast(-1) + 1) % values.size]
         fun line(i: Int, label: String, tip: String, action: () -> Unit) =
-            button(8,28+i*20,w-16,label, bh = 18, tip = tip) { action(); Settings.save(); rebuildWidgets() }
+            button(8,26+i*18,w-16,label, bh = 17, tip = tip) { action(); Settings.save(); rebuildWidgets() }
         val mode = s.keyboardMode ?: KeyboardMode.SHORTCUT
         val key = Keys.label(Keys.keyboard)
         val label = when (mode) {
@@ -272,6 +282,9 @@ class DeskScreen(private var selected: Panel? = null, private var view: View = V
         line(0,"Keyboard capture   $label",
             "Cycle between $key, detected macOS text fields, and any left-click in content (including VMs). Esc releases input.") {
             s.keyboardMode = mode.next() }
+        line(9,"Resize   ${if (s.nativeResize) "Native window" else "Panel only"}",
+            "Panel only keeps the aspect ratio. Native window uses macOS Accessibility. Override under Quality.") {
+            s.nativeResize = !s.nativeResize }
         line(1,"Simultaneous streams   ${s.streams}","Upper bound for live captures, monitors and VM displays") {
             s.streams = cycle((1..Desktop.SLOTS).toList(), s.streams) }
         line(2,"Maximum frame rate   ${s.maxFps} fps","Caps every stream") { s.maxFps = cycle(listOf(15,30,60,120), s.maxFps) }

@@ -2,6 +2,10 @@
 
 ## 2.1.0-dev · Unreleased
 
+- Pointing at panels uses the crosshair: clicks, hover, drags, scrolling and keyboard capture work without opening a screen or releasing mouse look. Ctrl+I still opens free-cursor control.
+- New Resize setting: **Panel only** (default) scales the panel in the world with its aspect ratio, **Native window** resizes the macOS window. A per-panel override sits under Quality. Native resizing no longer falls back to panel scaling after a transient Accessibility failure mid-drag, and the world size tracks the native size at constant texel density.
+- Panel-only scaling does not change a stream's capture resolution: adaptive quality sizes the capture from the panel's size before scaling.
+- `tests/run-client.sh` runs the JVM client tests.
 - Added a saved Keyboard capture setting with shortcut, macOS text field detection and click-to-type modes. Existing installations keep the shortcut default.
 - Clicking, dragging and scrolling now leave Minecraft movement and keyboard bindings active. A second mouse button no longer interrupts a drag.
 - Ctrl+T captures the targeted panel’s keyboard and shows a small indicator. Rebind the letter under Controls → Unicraft. Escape ends control and clears held input. The activation chord stays out of the guest. Ctrl+I and desktop mode remain available.

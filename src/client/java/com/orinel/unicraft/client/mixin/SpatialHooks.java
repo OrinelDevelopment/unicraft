@@ -40,6 +40,11 @@ abstract class ProjectionHook {
 
 @Mixin(KeyboardHandler.class)
 abstract class PlacementKeys {
+    @Inject(method = "charTyped", at = @At("HEAD"), cancellable = true)
+    private void unicraft$text(long handle, CharacterEvent event, CallbackInfo ci) {
+        if (handle == Minecraft.getInstance().getWindow().handle() && Crosshair.text(event)) ci.cancel();
+    }
+
     @ModifyExpressionValue(method = "keyPress", at = @At(value = "INVOKE",
         target = "Lnet/minecraft/client/gui/Gui;screen()Lnet/minecraft/client/gui/screens/Screen;"))
     private Screen unicraft$keyScreen(Screen screen) {
@@ -56,6 +61,7 @@ abstract class PlacementKeys {
             ci.cancel();
             return;
         }
+        if (Crosshair.key(event, action)) { ci.cancel(); return; }
         if (action != 0 && Placement.key(event, action != 1)) ci.cancel();
     }
 }
@@ -72,6 +78,11 @@ abstract class PointerKeybinds {
 
 @Mixin(Gui.class)
 abstract class PointerCommands {
+    @Inject(method = "setScreen", at = @At("HEAD"))
+    private void unicraft$leave(Screen next, CallbackInfo ci) {
+        if (next != null) Crosshair.reset();
+    }
+
     @ModifyExpressionValue(method = "handleKeybinds", at = @At(value = "FIELD", opcode = org.objectweb.asm.Opcodes.GETFIELD,
         target = "Lnet/minecraft/client/gui/Gui;screen:Lnet/minecraft/client/gui/screens/Screen;"))
     private Screen unicraft$commands(Screen screen) {
@@ -92,14 +103,15 @@ abstract class PlacementMouse {
         }
         if (action == 1 && mc.gui.screen() == null
             && mc.gui.overlay() == null && mc.isWindowActive()
-            && (Placement.click(button.button()) || InteractionScreen.direct(button.button(), button.hasShiftDown()))) ci.cancel();
+            && Placement.click(button.button())) { ci.cancel(); return; }
+        if (Crosshair.button(button,action)) ci.cancel();
     }
 
     @Inject(method = "onScroll", at = @At("HEAD"), cancellable = true)
     private void unicraft$wheel(long handle, double x, double y, CallbackInfo ci) {
         Minecraft mc = Minecraft.getInstance();
         if (handle == mc.getWindow().handle() && mc.gui.screen() == null
-            && mc.gui.overlay() == null && mc.isWindowActive() && (Placement.wheel(y) || InteractionScreen.scroll())) ci.cancel();
+            && mc.gui.overlay() == null && mc.isWindowActive() && (Placement.wheel(y) || Crosshair.scroll(x,y))) ci.cancel();
     }
 }
 
@@ -108,6 +120,7 @@ abstract class FocusCursor {
     @Inject(method = "extractItemHotbar", at = @At("TAIL"))
     private void unicraft$slots(GuiGraphicsExtractor graphics, CallbackInfo ci) {
         PanelHotbar.draw(graphics);
+        Crosshair.indicator(graphics);
     }
 
     @Inject(method = "extractCrosshair", at = @At("HEAD"), cancellable = true)
