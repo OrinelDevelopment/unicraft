@@ -2,7 +2,8 @@
 
 ## 2.1.0-dev · Unreleased
 
-- Left and right clicks focus live panels directly. Native input retains session consent. Escape releases focus, and a second mouse button no longer interrupts a drag.
+- Clicking, dragging and scrolling now leave Minecraft movement and keyboard bindings active. A second mouse button no longer interrupts a drag.
+- Ctrl+T captures the targeted panel’s keyboard and shows a small indicator. Rebind the letter under Controls → Unicraft. Escape ends control and clears held input. The activation chord stays out of the guest. Ctrl+I, desktop mode and native consent remain available.
 - Shift + middle-click stores and retrieves free-standing panels in client-side hotbar slots. Placement cancellation restores the binding.
 - Transparent pixels remain click-through when upload buffers are busy.
 - Panel uploads now use two reusable GPU-fenced buffers. VM frame reads tolerate truncated files and the helper handles closed pipes. Added guest key transitions and layout selection.

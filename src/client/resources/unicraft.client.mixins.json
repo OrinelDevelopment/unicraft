@@ -3,7 +3,7 @@
 	"package": "com.orinel.unicraft.client.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
-		"ProjectionHook", "PlacementKeys", "PlacementMouse", "FocusCursor"
+		"ProjectionHook", "PlacementKeys", "PointerKeybinds", "PointerCommands", "PlacementMouse", "FocusCursor"
 	],
 	"injectors": {
 		"defaultRequire": 1

@@ -4,6 +4,9 @@ import com.orinel.unicraft.client.*;
 import net.minecraft.client.*;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.Hud;
+import net.minecraft.client.gui.Gui;
+import net.minecraft.client.gui.screens.Screen;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.minecraft.client.input.*;
 import net.minecraft.client.renderer.GameRenderer;
 import org.joml.Matrix4f;
@@ -37,18 +40,42 @@ abstract class ProjectionHook {
 
 @Mixin(KeyboardHandler.class)
 abstract class PlacementKeys {
+    @ModifyExpressionValue(method = "keyPress", at = @At(value = "INVOKE",
+        target = "Lnet/minecraft/client/gui/Gui;screen()Lnet/minecraft/client/gui/screens/Screen;"))
+    private Screen unicraft$keyScreen(Screen screen) {
+        return screen instanceof InteractionScreen window && !window.getKeyboardCaptured() ? null : screen;
+    }
+
     @Inject(method = "keyPress", at = @At("HEAD"), cancellable = true)
     private void unicraft$key(long handle, int action, KeyEvent event, CallbackInfo ci) {
         if (handle != Minecraft.getInstance().getWindow().handle()) return;
         // Desktop exit is checked before any screen can consume the key.
         if (DesktopMode.preKey(event, action)) { ci.cancel(); return; }
-        if (action == 1 && event.isEscape() && !event.hasShiftDown()
-            && Minecraft.getInstance().gui.screen() instanceof InteractionScreen control) {
-            control.onClose();
+        if (Minecraft.getInstance().gui.screen() instanceof InteractionScreen control
+            && control.shortcut(event, action)) {
             ci.cancel();
             return;
         }
         if (action != 0 && Placement.key(event, action != 1)) ci.cancel();
+    }
+}
+
+// Keep the real screen for cursor dispatch. Only the keyboard gates see through it.
+@Mixin(Minecraft.class)
+abstract class PointerKeybinds {
+    @ModifyExpressionValue(method = "tick", at = @At(value = "INVOKE", ordinal = 1,
+        target = "Lnet/minecraft/client/gui/Gui;screen()Lnet/minecraft/client/gui/screens/Screen;"))
+    private Screen unicraft$gameKeys(Screen screen) {
+        return screen instanceof InteractionScreen window && !window.getKeyboardCaptured() ? null : screen;
+    }
+}
+
+@Mixin(Gui.class)
+abstract class PointerCommands {
+    @ModifyExpressionValue(method = "handleKeybinds", at = @At(value = "FIELD", opcode = org.objectweb.asm.Opcodes.GETFIELD,
+        target = "Lnet/minecraft/client/gui/Gui;screen:Lnet/minecraft/client/gui/screens/Screen;"))
+    private Screen unicraft$commands(Screen screen) {
+        return screen instanceof InteractionScreen window && !window.getKeyboardCaptured() ? null : screen;
     }
 }
 
@@ -72,7 +99,7 @@ abstract class PlacementMouse {
     private void unicraft$wheel(long handle, double x, double y, CallbackInfo ci) {
         Minecraft mc = Minecraft.getInstance();
         if (handle == mc.getWindow().handle() && mc.gui.screen() == null
-            && mc.isWindowActive() && Placement.wheel(y)) ci.cancel();
+            && mc.gui.overlay() == null && mc.isWindowActive() && (Placement.wheel(y) || InteractionScreen.scroll())) ci.cancel();
     }
 }
 

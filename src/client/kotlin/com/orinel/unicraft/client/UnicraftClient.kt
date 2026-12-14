@@ -20,7 +20,9 @@ object UnicraftClient : ClientModInitializer {
             SourceCatalog.tick()
             Vms.tick()
             while (Keys.manage.consumeClick()) {
-                if (client.player != null && client.gui.screen() == null) client.gui.setScreen(DeskScreen())
+                val screen = client.gui.screen()
+                if (client.player != null && (screen == null || screen is InteractionScreen && !screen.keyboardCaptured))
+                    client.gui.setScreen(DeskScreen())
             }
         }
         LevelRenderEvents.COLLECT_SUBMITS.register { WindowRenderer.render(it) }

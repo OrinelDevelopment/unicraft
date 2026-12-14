@@ -14,6 +14,7 @@ import net.minecraft.resources.Identifier
 object Keys {
     private val category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("unicraft", "unicraft"))
     lateinit var manage: KeyMapping
+    lateinit var keyboard: KeyMapping
     lateinit var control: KeyMapping
     lateinit var realign: KeyMapping
     lateinit var dock: KeyMapping
@@ -25,6 +26,7 @@ object Keys {
 
     fun register() {
         manage = key("manage", InputConstants.KEY_U)
+        keyboard = key("keyboard", InputConstants.KEY_T)
         control = key("control", InputConstants.KEY_I)
         realign = key("realign", InputConstants.KEY_O)
         dock = key("dock", InputConstants.KEY_J)
@@ -33,6 +35,7 @@ object Keys {
     }
 
     private fun ctrl(mapping: KeyMapping, event: KeyEvent) = event.hasControlDown() && mapping.matches(event)
+    fun isKeyboard(event: KeyEvent) = ctrl(keyboard, event)
     fun isControl(event: KeyEvent) = ctrl(control, event)
     fun isRealign(event: KeyEvent) = ctrl(realign, event)
     fun isDesktop(event: KeyEvent) = ctrl(desktop, event)
@@ -49,10 +52,12 @@ object Keys {
     fun handle(event: KeyEvent, repeat: Boolean): Boolean {
         if (!ready) return false
         val mc = Minecraft.getInstance()
-        if (mc.gui.screen() != null || mc.level == null || !mc.isWindowActive) return false
-        if (repeat) return isControl(event) || isRealign(event) || isDesktop(event) || isDock(event)
+        val screen = mc.gui.screen()
+        if (screen != null && (screen !is InteractionScreen || screen.keyboardCaptured)) return false
+        if (mc.level == null || !mc.isWindowActive) return false
+        if (repeat) return isKeyboard(event) || isControl(event) || isRealign(event) || isDesktop(event) || isDock(event)
         when {
-            isControl(event) -> {
+            isKeyboard(event) || isControl(event) -> {
                 if (Placement.panel != null) return true
                 val hit = Spatial.pick()
                 if (hit != null) InteractionScreen.request(hit.panel)
@@ -69,5 +74,37 @@ object Keys {
             else -> return false
         }
         return true
+    }
+}
+
+/** Only forward transitions that started after capture. In particular, releasing the
+ * activation key while Ctrl is still held must not synthesize a guest Ctrl press. */
+class CaptureKeys {
+    private val pressed = BooleanArray(512) // SDL scancode range
+    private var mask = 0
+    var active = false
+        private set
+
+    fun begin() { active = true }
+
+    fun end() {
+        active = false
+        pressed.fill(false)
+        mask = 0
+    }
+
+    fun modifiers(event: KeyEvent, down: Boolean): Int? {
+        val scan = event.key()
+        if (!active || scan !in pressed.indices || (!pressed[scan] && (!down || event.repeat()))) return null
+        pressed[scan] = down
+        if (scan in 224..231) {
+            val bit = modifierBits[scan - 224]
+            mask = if (down) mask or bit else mask and bit.inv()
+        }
+        return mask and event.modifiers()
+    }
+
+    companion object {
+        private val modifierBits = intArrayOf(64, 1, 256, 1024, 128, 2, 512, 2048)
     }
 }

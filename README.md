@@ -37,12 +37,12 @@ Panels have an optional 3D frame with a title bar:
 
 ### Direct control
 
-Aim at the live panel and **left-click or right-click**. The cursor moves freely over the world and typing goes to the focused panel. A VM receives the first press directly. For a native window or display, the opening click requests consent and is never replayed. Choose *Allow once*, then click the content. **Ctrl+I** remains available. Shift + right-click on a monitor keeps the block controls accessible.
+Aim at a live panel and **left-click, right-click or scroll**. The cursor moves freely over the world. You can drag and select text while movement keys, chat and other Minecraft bindings remain available. Hold Shift while scrolling from the world to change hotbar slots over a panel. Shift + right-click on a monitor keeps its block controls accessible.
 
-- Clicks, drags, hover, scrolling, text and shortcuts go to the window. Shift+Esc sends Escape to the app.
-- For displays, input goes to the window under the Unicraft pointer, and the real cursor never moves.
-- Esc or Ctrl+I ends control. Click another panel to switch targets. Native targets require a new grant.
-- Hold the button to select text or drag within the target. Dragging past an edge stays captured by the original panel. Cross-app file transfers are unsupported.
+- **Ctrl+T** captures the keyboard for the panel under the pointer or crosshair. A small indicator appears in the upper right. Rebind the letter under Controls → Unicraft → Capture window keyboard. Ctrl stays required. Plain T opens chat outside capture.
+- **Esc** releases input and restores mouse look. During capture, Shift+Esc sends Escape to the target. **Ctrl+I** retains full control and also exits an existing session.
+- A VM receives the first press directly. A native window or display requires *Allow once*. The gesture that opens the consent prompt is never replayed. On a display, click a window to select the keyboard destination. The real cursor stays in place.
+- Clicking another panel starts a mouse-only session. Native targets require a new grant. Dragging past an edge stays captured by the original panel. Cross-app file transfers are unsupported.
 
 ### Carry a window
 

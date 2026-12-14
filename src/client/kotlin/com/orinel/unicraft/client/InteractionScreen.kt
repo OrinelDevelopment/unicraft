@@ -2,6 +2,7 @@ package com.orinel.unicraft.client
 
 import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.Minecraft
+import net.minecraft.client.KeyMapping
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.ConfirmScreen
 import net.minecraft.client.gui.screens.Screen
@@ -32,7 +33,7 @@ object PanelInput {
 }
 
 // The empty Screen releases the Minecraft cursor while world rendering continues.
-class InteractionScreen private constructor(val panel: Panel) : Screen(text("Window control")) {
+class InteractionScreen private constructor(val panel: Panel, private val captureOnOpen: Boolean) : Screen(text("Window control")) {
     companion object {
         private val log = LoggerFactory.getLogger("unicraft")
         var active: InteractionScreen? = null
@@ -48,13 +49,23 @@ class InteractionScreen private constructor(val panel: Panel) : Screen(text("Win
             if (button != 1 && button != 3) return false
             val hit = Spatial.pick() ?: return false
             if (shift && button == 3 && hit.panel.monitor != null) return false
-            request(hit.panel)
+            request(hit.panel, false)
             val screen = mc.gui.screen() as? InteractionScreen ?: return true
             screen.openingHit = hit
             return false
         }
 
-        @JvmStatic fun request(panel: Panel) {
+        @JvmStatic fun scroll(): Boolean {
+            val mc = Minecraft.getInstance()
+            if (!Keys.ready || mc.level == null || !mc.mouseHandler.isMouseGrabbed || mc.hasShiftDown()) return false
+            val hit = Spatial.pick()?.takeIf { it.region == Region.CONTENT } ?: return false
+            request(hit.panel, false)
+            return mc.gui.screen() !is InteractionScreen
+        }
+
+        @JvmStatic fun request(panel: Panel) = request(panel, true)
+
+        private fun request(panel: Panel, keyboard: Boolean) {
             val mc = Minecraft.getInstance()
             val source = panel.source ?: return
             if (!panel.texture.ready || NativeBridge.status(panel.slot) != 1) {
@@ -63,7 +74,7 @@ class InteractionScreen private constructor(val panel: Panel) : Screen(text("Win
             }
             // Guest input stays inside the virtual machine; it needs no macOS input consent.
             if (panel.kind == SourceKind.VM) {
-                mc.gui.setScreen(InteractionScreen(panel))
+                mc.gui.setScreen(InteractionScreen(panel, keyboard))
                 return
             }
             val target = if (panel.kind == SourceKind.DISPLAY)
@@ -71,9 +82,11 @@ class InteractionScreen private constructor(val panel: Panel) : Screen(text("Win
             else "${source.label.take(80)} (#${source.id})"
             val consent = ConfirmScreen({ yes ->
                 val valid = panel in Desktop.all && source === panel.source
-                mc.gui.setScreen(if (yes && valid) InteractionScreen(panel) else null)
+                mc.gui.setScreen(if (yes && valid) InteractionScreen(panel, keyboard) else null)
             },text("Allow input for this session?"),
-                text("Clicks, drags, scrolling, typing and shortcuts will go to $target. " +
+                text("Allow pointer input to $target. " +
+                    (if (keyboard) "Typing and shortcuts will also be sent. "
+                     else "Use ${Keys.label(Keys.keyboard)} to send typing and shortcuts. ") +
                     "Requires Accessibility access. Esc or ${Keys.label(Keys.control)} stops control."),
                 text("Allow once"),text("Cancel"))
             mc.gui.setScreen(consent)
@@ -106,20 +119,60 @@ class InteractionScreen private constructor(val panel: Panel) : Screen(text("Win
     private var sentSize = DoubleArray(2)
 
     override fun isPauseScreen() = false
-    override fun isInputCaptured() = result == 1
+    private val captureKeys = CaptureKeys()
+    val keyboardCaptured get() = captureKeys.active
+
+    private fun capture() {
+        if (keyboardCaptured || result != 1 || !valid()) return
+        KeyMapping.releaseAll()
+        captureKeys.begin()
+        minecraft.textInputManager().startTextInput(this)
+    }
+
+    override fun init() {
+        // Gui.setScreen releases mappings after added(). Restore held movement keys here.
+        if (!keyboardCaptured && result == 1) KeyMapping.setAll()
+    }
+
+    fun shortcut(event: KeyEvent, action: Int): Boolean {
+        if (action == 0) return false
+        if ((event.isEscape && (!keyboardCaptured || !event.hasShiftDown())) || Keys.isControl(event)) {
+            if (action == 1) onClose()
+            return true
+        }
+        if (keyboardCaptured) return false
+        if (!Keys.isKeyboard(event)) return Keys.handle(event, action != 1)
+        if (action == 1) {
+            val mouse = minecraft.mouseHandler
+            val aimed = if (held != 0) panel else Spatial.pick(
+                mouse.getScaledXPos(minecraft.window)/width,
+                mouse.getScaledYPos(minecraft.window)/height
+            )?.panel
+            if (aimed != null && aimed !== panel) request(aimed) else capture()
+        }
+        return true
+    }
+
+    override fun isInputCaptured() = keyboardCaptured
     override fun extractBackground(graphics: GuiGraphicsExtractor) {}
-    override fun extractRenderState(graphics: GuiGraphicsExtractor) {}
+    override fun extractRenderState(graphics: GuiGraphicsExtractor) {
+        if (!keyboardCaptured) return
+        val label = "Keyboard  ·  Esc"
+        val x = width - font.width(label) - 10
+        graphics.fill(x-5, 5, width-5, 20, 0xb014202c.toInt())
+        graphics.text(font, label, x, 9, 0xff8fe4da.toInt())
+    }
 
     override fun added() {
         active = this
         result = if (valid()) PanelInput.send(panel, PanelInput.BEGIN) else -1
         if (result == 1) {
-            minecraft.textInputManager().startTextInput(this)
+            if (captureOnOpen) capture()
             panel.raise()
         }
     }
 
-    private fun valid() = minecraft.isWindowActive && minecraft.level != null &&
+    private fun valid() = minecraft.isWindowActive && minecraft.level != null && minecraft.player?.isAlive == true &&
         panel.hotbar == null && !panel.minimized && panel in Desktop.all && source != null && panel.source === source &&
         panel.texture.ready && NativeBridge.status(panel.slot) == 1
 
@@ -127,7 +180,9 @@ class InteractionScreen private constructor(val panel: Panel) : Screen(text("Win
         if (active === this) active = null
         finishResize()
         PanelInput.send(panel, PanelInput.END)
-        minecraft.textInputManager().stopTextInput(this)
+        if (keyboardCaptured) minecraft.textInputManager().stopTextInput(this)
+        captureKeys.end()
+        shortcut = false
         result = -1
         held = 0
     }
@@ -195,7 +250,7 @@ class InteractionScreen private constructor(val panel: Panel) : Screen(text("Win
         val ray = (if (first != null) Spatial.ray() else ray(event.x(),event.y())) ?: return true
         val point = first ?: Spatial.pick(event.x()/width, event.y()/height) ?: return true
         if (point.panel !== panel) {
-            request(point.panel)
+            request(point.panel, false)
             // Native targets always require fresh consent. Only a guest can open immediately.
             val next = active
             if (next != null && next.panel === point.panel) next.beginPress(point, ray, event, false)
@@ -326,6 +381,7 @@ class InteractionScreen private constructor(val panel: Panel) : Screen(text("Win
     }
 
     override fun keyPressed(event: KeyEvent): Boolean {
+        if (!keyboardCaptured || !valid()) return false
         val key = event.key()
         if (event.isEscape && event.hasShiftDown()) {
             send(PanelInput.KEY, 41)
@@ -335,7 +391,7 @@ class InteractionScreen private constructor(val panel: Panel) : Screen(text("Win
             if (!event.repeat()) onClose()
             return true
         }
-        val mods = PanelInput.modifiers(event)
+        val mods = captureKeys.modifiers(event, true) ?: return true
         Vms.keyboard(panel)?.let {
             if (!it.key(event.key(), event.keycode(), mods, true, event.repeat())) onClose()
             return true
@@ -346,14 +402,17 @@ class InteractionScreen private constructor(val panel: Panel) : Screen(text("Win
     }
 
     override fun keyReleased(event: KeyEvent): Boolean {
+        if (!keyboardCaptured || !valid()) return false
+        val mods = captureKeys.modifiers(event, false) ?: return true
         Vms.keyboard(panel)?.let {
-            if (!it.key(event.key(), event.keycode(), PanelInput.modifiers(event), false, false)) onClose()
+            if (!it.key(event.key(), event.keycode(), mods, false, false)) onClose()
         }
-        shortcut = false
+        shortcut = mods and 0xcc0 != 0
         return true
     }
 
     override fun charTyped(event: CharacterEvent): Boolean {
+        if (!keyboardCaptured || !valid()) return false
         Vms.keyboard(panel)?.let {
             if (!it.text(event.codepoint())) onClose()
             return true

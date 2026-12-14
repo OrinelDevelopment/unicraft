@@ -7,6 +7,7 @@
   "block.unicraft.server": "Unicraft Server",
   "key.category.unicraft.unicraft": "Unicraft",
   "key.unicraft.manage": "Open manager",
+  "key.unicraft.keyboard": "Capture window keyboard (with Ctrl)",
   "key.unicraft.control": "Control panel (with Ctrl)",
   "key.unicraft.realign": "Face panel toward me (with Ctrl)",
   "key.unicraft.dock": "Dock",
