@@ -16,6 +16,27 @@ struct Source: Codable {
   let width: Int
   let height: Int
   let scale: Double
+  /// Human-facing app name ("DaVinci Resolve"), not the process or executable name.
+  var name: String = ""
+  var bundle: String = ""
+}
+
+import AppKit
+
+/// The name people know an app by: its localized display name, then the bundle's display
+/// name, then whatever ScreenCaptureKit reports.
+func appDisplayName(pid: Int32, fallback: String) -> String {
+  let running = NSRunningApplication(processIdentifier: pid)
+  if let name = running?.localizedName, !name.isEmpty, !name.hasSuffix(".app") { return name }
+  if let url = running?.bundleURL, let bundle = Bundle(url: url) {
+    for key in ["CFBundleDisplayName", "CFBundleName"] {
+      if let name = (bundle.localizedInfoDictionary?[key] ?? bundle.infoDictionary?[key]) as? String, !name.isEmpty {
+        return name
+      }
+    }
+    return url.deletingPathExtension().lastPathComponent
+  }
+  return fallback.hasSuffix(".app") ? String(fallback.dropLast(4)) : fallback
 }
 
 let slotCount: Int32 = 16
@@ -70,11 +91,13 @@ final class SourceManager: @unchecked Sendable {
             w.frame.width >= 64, w.frame.height >= 48
           else { continue }
           found[w.windowID] = w
-          rows.append(
-            Source(
-              kind: .window, id: w.windowID, pid: owner.processID, app: owner.applicationName,
-              title: w.title ?? "", width: Int(w.frame.width), height: Int(w.frame.height),
-              scale: 0))
+          var row = Source(
+            kind: .window, id: w.windowID, pid: owner.processID, app: owner.applicationName,
+            title: w.title ?? "", width: Int(w.frame.width), height: Int(w.frame.height),
+            scale: 0)
+          row.name = appDisplayName(pid: owner.processID, fallback: owner.applicationName)
+          row.bundle = owner.bundleIdentifier
+          rows.append(row)
         }
         let own = content.applications.filter { $0.processID == getpid() }
         let json = String(decoding: try JSONEncoder().encode(rows), as: UTF8.self)

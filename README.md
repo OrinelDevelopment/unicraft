@@ -18,7 +18,7 @@ Permissions macOS asks for, each only when you use the feature:
 
 ## Windows, displays and virtual machines
 
-Press **U** to open the manager. **+ Window**, **+ Display** and **+ VM** start a source. Every new panel follows your view and faces you until you click to place it.
+Press **U** to open the manager. Sources are listed by their real app name and icon, grouped by app, with window titles alongside. **+ Window**, **+ Display** and **+ VM** start a source. Every new panel follows your view and faces you until you click to place it.
 
 | Input while placing | Effect |
 | --- | --- |

@@ -43,7 +43,7 @@ class ComputerScreen(private val pos: BlockPos, private val focus: BlockPos? = n
 
     private fun button(x: Int, y: Int, bw: Int, label: String, enabled: Boolean = true, tip: String? = null, action: () -> Unit) {
         val caption = if (font.width(label) <= bw - 8) label else font.plainSubstrByWidth(label, bw - 14) + "…"
-        addRenderableWidget(Button.builder(text(caption)) { action(); rebuildWidgets() }.bounds(ox + x, oy + y, bw, 18).build()).apply {
+        addRenderableWidget(FlatButton(ox + x, oy + y, bw, 18, text(caption), { action(); rebuildWidgets() })).apply {
             active = enabled
             (tip ?: label.takeIf { caption != label })?.let { setTooltip(Tooltip.create(text(it))) }
         }

@@ -22,7 +22,22 @@ class DeskScreen(private var selected: Panel? = null, private var view: View = V
     private var waiting = false
     private var step = 0.25
     private val w = 340
-    private val h = 236
+    private val h = 248
+    /** Icon rows: a plain button for input, drawn over with icon, name and dimmed detail. */
+    private class Row(val x: Int, val y: Int, val w: Int, val h: Int, val icon: Icons.Key?, val title: String,
+                      val detail: String, val dot: (() -> Int)? = null, val selected: Boolean = false)
+    private val rowsDrawn = mutableListOf<Row>()
+
+    private fun row(x: Int, y: Int, bw: Int, bh: Int, icon: Icons.Key?, title: String, detail: String,
+                    dot: (() -> Int)? = null, selected: Boolean = false, enabled: Boolean = true, action: () -> Unit) {
+        val tip = if (detail.isBlank()) title else "$title\n$detail"
+        addRenderableWidget(FlatButton(ox + x, oy + y, bw, bh, text(""), { action() },
+            if (selected) FlatButton.Style.ROW_SELECTED else FlatButton.Style.ROW)).apply {
+            active = enabled
+            setTooltip(Tooltip.create(text(tip)))
+        }
+        rowsDrawn += Row(x, y, bw, bh, icon, title, detail, dot, selected)
+    }
     private val ox get() = (width - w) / 2
     private val oy get() = (height - h) / 2
     private val panels get() = Desktop.panels
@@ -30,10 +45,9 @@ class DeskScreen(private var selected: Panel? = null, private var view: View = V
     override fun isPauseScreen() = false
 
     private fun button(x: Int, y: Int, bw: Int, label: String, enabled: Boolean = true, bh: Int = 20,
-                       tip: String? = null, action: () -> Unit) {
+                       tip: String? = null, style: FlatButton.Style = FlatButton.Style.NORMAL, action: () -> Unit) {
         val caption = if (font.width(label) <= bw-9) label else font.plainSubstrByWidth(label,bw-18) + "…"
-        addRenderableWidget(Button.builder(text(caption)) { action() }
-            .bounds(ox+x, oy+y, bw, bh).build()).apply {
+        addRenderableWidget(FlatButton(ox+x, oy+y, bw, bh, text(caption), { action() }, style)).apply {
                 active = enabled
                 val hint = tip ?: label.takeIf { caption != label }
                 if (hint != null) setTooltip(Tooltip.create(text(hint)))
@@ -72,7 +86,7 @@ class DeskScreen(private var selected: Panel? = null, private var view: View = V
         rows = runCatching {
             Vms.resolve(Desktop.json.fromJson(data, Array<Source>::class.java).toList())
                 .filter { it.type == filter }
-                .sortedWith(compareBy({ it.app.lowercase() }, { it.title.lowercase() }))
+                .sortedWith(compareBy({ it.heading.lowercase() }, { it.detail.lowercase() }))
         }.getOrNull()
         if (rows == null) note = "Check Screen Recording access, then refresh"
         else if (rows!!.isEmpty()) note = when (filter) {
@@ -84,6 +98,7 @@ class DeskScreen(private var selected: Panel? = null, private var view: View = V
     }
 
     override fun init() {
+        rowsDrawn.clear()
         tabs()
         when (view) {
             View.DESK -> desk()
@@ -92,7 +107,7 @@ class DeskScreen(private var selected: Panel? = null, private var view: View = V
             View.CAPTURE -> selected?.let(::capture) ?: show(View.DESK)
             View.SETTINGS -> settings()
         }
-        button(w-74,h-26,66,if (view == View.DESK) "Done" else "Back") {
+        button(w-74,h-26,66,if (view == View.DESK) "Done" else "Back", style = FlatButton.Style.PRIMARY) {
             if (view == View.DESK) onClose() else show(View.DESK)
         }
     }
@@ -100,29 +115,34 @@ class DeskScreen(private var selected: Panel? = null, private var view: View = V
     private fun tabs() {
         val names = listOf("Panels" to View.DESK, "Settings" to View.SETTINGS)
         names.forEachIndexed { i, (name, target) ->
-            button(w-150+i*72,6,68,name,view != target,16) { show(target) }
+            button(w-150+i*72,6,68,name,view != target,16,
+                style = if (view == target) FlatButton.Style.SELECTED else FlatButton.Style.NORMAL) { show(target) }
         }
     }
 
     private fun desk() {
         if (selected == null) selected = panels.maxByOrNull { it.order }
-        val shown = panels.drop(page*7).take(7)
+        val shown = panels.drop(page*9).take(9)
         shown.forEachIndexed { index, p ->
-            val prefix = if (selected === p) "› " else ""
-            val state = when {
-                p.source == null -> "○"
-                p.minimized -> "–"
-                else -> "●"
-            }
-            button(8,32+index*19,150,"$prefix$state ${p.source?.label ?: p.ref?.label ?: "Saved position"}", bh = 18) {
+            // Evaluated every frame so the dot follows the live capture state.
+            val dot = { when {
+                p.source == null -> 0xff6b7280
+                p.minimized -> 0xffe5b33a
+                NativeBridge.status(p.slot) == 1 -> 0xff3ccf7a
+                NativeBridge.status(p.slot) == 0 -> 0xffe5b33a
+                else -> 0xffe5534b
+            }.toInt() }
+            val src = p.source
+            row(8, 30 + index * 18, 150, 16, src?.icon ?: p.ref?.icon, src?.heading ?: p.ref?.heading ?: "Saved position",
+                src?.detail ?: "offline", dot, selected === p) {
                 selected = p
                 note = ""
                 rebuildWidgets()
             }
         }
-        if (panels.size > 7) {
-            button(8,168,30,"<",page>0,16) { page--; rebuildWidgets() }
-            button(42,168,30,">",(page+1)*7 < panels.size,16) { page++; rebuildWidgets() }
+        if (panels.size > 9) {
+            button(8,194,30,"<",page>0,14) { page--; rebuildWidgets() }
+            button(42,194,30,">",(page+1)*9 < panels.size,14) { page++; rebuildWidgets() }
         }
         val room = panels.size < Desktop.SLOTS && Desktop.freeSlot() != null
         button(8,h-26,58,"+ Window",room) { selected = null; show(View.PICK, SourceKind.WINDOW) }
@@ -133,14 +153,14 @@ class DeskScreen(private var selected: Panel? = null, private var view: View = V
         val live = p.source != null
         val window = p.kind == SourceKind.WINDOW
         val col1 = 166
-        val col2 = 254
-        var y = 32
+        val col2 = 252
+        var y = 30
         fun row(a: Pair<String, () -> Unit>?, b: Pair<String, () -> Unit>?, aOn: Boolean = true, bOn: Boolean = true) {
-            a?.let { (label, action) -> button(col1,y,84,label,aOn,18) { action() } }
-            b?.let { (label, action) -> button(col2,y,78,label,bOn,18) { action() } }
-            y += 21
+            a?.let { (label, action) -> button(col1,y,83,label,aOn,16) { action() } }
+            b?.let { (label, action) -> button(col2,y,80,label,bOn,16) { action() } }
+            y += 18
         }
-        row(Pair(if (live) "Change source" else "Connect") { show(View.PICK, p.kind) },
+        row(Pair(if (live) "Source…" else "Connect") { show(View.PICK, p.kind) },
             Pair("Control") { InteractionScreen.request(p) }, true, live && !p.minimized)
         row(Pair("Place") { Placement.start(p,false) }, Pair("Adjust") { minecraft.gui.setScreen(ArrangeScreen(p)) }, live, live)
         row(Pair("Position") { show(View.POSITION) }, Pair("Quality") { show(View.CAPTURE) })
@@ -166,27 +186,29 @@ class DeskScreen(private var selected: Panel? = null, private var view: View = V
 
     private fun picker() {
         val kinds = listOf(SourceKind.WINDOW, SourceKind.DISPLAY, SourceKind.VM)
-        kinds.forEachIndexed { i, k -> button(8+i*80,30,76,k.plural,filter != k,16) { show(View.PICK, k) } }
+        kinds.forEachIndexed { i, k -> button(8+i*80,30,76,k.plural,filter != k,16,
+            style = if (filter == k) FlatButton.Style.SELECTED else FlatButton.Style.NORMAL) { show(View.PICK, k) } }
         val list = rows.orEmpty()
-        list.drop(page*6).take(6).forEachIndexed { i, source ->
-            val label = when (source.type) {
-                SourceKind.WINDOW -> "#${source.id}    ${source.width} × ${source.height}    ${source.label}"
-                SourceKind.DISPLAY -> "${source.title}    ${source.width} × ${source.height} pt  @${"%.0f".format(Locale.ROOT, source.scale)}×"
-                SourceKind.VM -> source.label
-            }
-            button(8,52+i*22,w-16,label,Desktop.canStream() || selected?.source != null) {
-                val slot = selected?.slot ?: Desktop.freeSlot() ?: run { note = "All slots are in use"; return@button }
+        list.drop(page*8).take(8).forEachIndexed { i, source ->
+            val previous = list.getOrNull(page*8 + i - 1)
+            // Consecutive windows of one app share a heading: later rows show only the title.
+            val same = source.type == SourceKind.WINDOW && previous?.type == SourceKind.WINDOW && previous.appName == source.appName && i > 0
+            val title = if (same) "" else source.heading
+            val detail = source.detail.ifBlank { if (source.type == SourceKind.WINDOW) "${source.width}×${source.height}" else "" }
+            row(8, 50 + i * 19, w - 16, 17, if (same) null else source.icon, title, detail,
+                enabled = Desktop.canStream() || selected?.source != null) {
+                val slot = selected?.slot ?: Desktop.freeSlot() ?: run { note = "All slots are in use"; return@row }
                 val p = selected ?: Panel(slot).also {
                     // Displays default to their native resolution limit.
                     if (source.type == SourceKind.DISPLAY) it.limit = Desktop.limits.firstOrNull { l ->
                         l >= source.width * source.scale } ?: Desktop.limits.last()
                 }
-                if (!p.attach(source)) { note = "Source unavailable. Refresh to try again."; return@button }
+                if (!p.attach(source)) { note = "Source unavailable. Refresh to try again."; return@row }
                 if (p !in panels && p.monitor == null) {
                     panels.add(p)
                     if (source.type == SourceKind.DISPLAY) p.width = 4f
                     Placement.start(p,true)
-                    return@button
+                    return@row
                 }
                 selected = p
                 Layouts.save()
@@ -194,7 +216,7 @@ class DeskScreen(private var selected: Panel? = null, private var view: View = V
             }
         }
         button(8,h-26,38,"<",page>0) { page--; rebuildWidgets() }
-        button(50,h-26,38,">",(page+1)*6 < list.size) { page++; rebuildWidgets() }
+        button(50,h-26,38,">",(page+1)*8 < list.size) { page++; rebuildWidgets() }
         button(92,h-26,72,"Refresh",!waiting) { show(View.PICK) }
     }
 
@@ -263,9 +285,9 @@ class DeskScreen(private var selected: Panel? = null, private var view: View = V
         g.fill(x,y,x+w,y+h,0xf20f1620.toInt())
         g.fill(x,y,x+w,y+2,0xff63e3cc.toInt())
         val label = when(view) {
-            View.DESK -> "Panels   ${panels.size}   ·   streams ${Desktop.streams} / ${Settings.current.streams}"
+            View.DESK -> "${panels.size} panel${if (panels.size == 1) "" else "s"}"
             View.POSITION -> "Position & size"
-            View.PICK -> "Choose a ${filter.label.lowercase()}   ${page+1} / ${maxOf(1,(rows.orEmpty().size+5)/6)}"
+            View.PICK -> "Choose a ${filter.label.lowercase()}   ${page+1} / ${maxOf(1,(rows.orEmpty().size+7)/8)}"
             View.CAPTURE -> "Capture quality"
             View.SETTINGS -> "Settings"
         }
@@ -289,12 +311,29 @@ class DeskScreen(private var selected: Panel? = null, private var view: View = V
             p == null -> "Layouts save locally. Connect to start sharing."
             p.source == null -> "Offline   ·   ${p.ref?.label ?: "no source"}"
             else -> when (NativeBridge.status(p.slot)) {
-                1 -> "Live   ·   ${p.kind.label}   ·   ${p.limit} px   ·   ${p.fps} fps" + if (p.minimized) "   ·   minimized" else ""
+                1 -> "Live  ·  ${p.kind.label}  ·  ${p.limit} px  ·  ${p.fps} fps  ·  streams ${Desktop.streams}/${Settings.current.streams}" + if (p.minimized) "  ·  minimized" else ""
                 0 -> "Waiting for a frame. Make the source visible."
                 else -> "Capture stopped. Choose a source to reconnect."
             }
         }
         g.text(font,font.plainSubstrByWidth(status,w-18),x+9,y+h-40,0xffacd6d7.toInt())
         super.extractRenderState(g)
+        for (r in rowsDrawn) {
+            val rx = x + r.x
+            val ry = y + r.y
+            if (r.selected) g.fill(rx, ry, rx + 2, ry + r.h, 0xff63e3cc.toInt())
+            var tx = rx + 5
+            val size = r.h - 4
+            if (r.icon != null) Icons.draw(g, font, r.icon, r.title, tx, ry + 2, size)
+            tx += size + 5
+            val right = rx + r.w - (if (r.dot != null) 12 else 4)
+            val name = font.plainSubstrByWidth(r.title, right - tx)
+            val ty = ry + (r.h - 8) / 2
+            g.text(font, name, tx, ty, -1)
+            val after = tx + font.width(name) + (if (name.isEmpty()) 0 else 6)
+            if (r.detail.isNotBlank() && after < right - 10)
+                g.text(font, font.plainSubstrByWidth(r.detail, right - after), after, ty, 0xff8fa3b3.toInt())
+            r.dot?.let { g.fill(rx + r.w - 9, ry + r.h / 2 - 2, rx + r.w - 5, ry + r.h / 2 + 2, it()) }
+        }
     }
 }

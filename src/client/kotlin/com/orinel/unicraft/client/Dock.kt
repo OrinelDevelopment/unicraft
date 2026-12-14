@@ -71,19 +71,19 @@ class DockScreen : Screen(text("Unicraft dock")) {
         val total = list.size * (tile + 6) - 6
         var x = (width - total) / 2
         for (panel in list) {
-            val label = panel.source?.label ?: panel.ref?.label ?: "Saved position"
-            val main = addRenderableWidget(Button.builder(text("")) {
+            val label = panel.source?.label ?: panel.ref?.heading ?: "Saved position"
+            val main = addRenderableWidget(FlatButton(x, top, tile, tile * 10 / 16, text(""), {
                 when {
                     panel.source == null -> minecraft.gui.setScreen(DeskScreen(panel))
                     panel.minimized -> { Dock.restore(panel); Dock.look(panel); onClose() }
                     else -> { panel.raise(); Dock.look(panel); onClose() }
                 }
-            }.bounds(x, top, tile, tile * 10 / 16).build())
+            }, FlatButton.Style.ROW))
             main.setTooltip(Tooltip.create(text(label)))
             val small = (tile - 4) / 3
             fun mini(i: Int, caption: String, tip: String, enabled: Boolean, action: () -> Unit) {
-                addRenderableWidget(Button.builder(text(caption)) { action(); rebuildWidgets() }
-                    .bounds(x + i * (small + 2), top + tile * 10 / 16 + 3, small, 14).build()).apply {
+                addRenderableWidget(FlatButton(x + i * (small + 2), top + tile * 10 / 16 + 3, small, 14, text(caption),
+                    { action(); rebuildWidgets() })).apply {
                         active = enabled
                         setTooltip(Tooltip.create(text(tip)))
                     }
@@ -101,8 +101,7 @@ class DockScreen : Screen(text("Unicraft dock")) {
             "Desktop mode" to { onClose(); DesktopMode.toggle(null) },
         )
         buttons.forEachIndexed { i, (name, action) ->
-            addRenderableWidget(Button.builder(text(name)) { action() }
-                .bounds(width / 2 - 150 + i * 102, top - 26, 96, 18).build())
+            addRenderableWidget(FlatButton(width / 2 - 150 + i * 102, top - 26, 96, 18, text(name), { action() }))
         }
     }
 
@@ -136,7 +135,10 @@ class DockScreen : Screen(text("Unicraft dock")) {
                 NativeBridge.status(panel.slot) == 1 -> 0xff3ccf7a
                 else -> 0xffe5534b
             }.toInt()
-            g.fill(x + 3, top + 3, x + 7, top + 7, dot)
+            val icon = panel.source?.icon ?: panel.ref?.icon
+            val name = panel.source?.heading ?: panel.ref?.heading ?: ""
+            if (icon != null) Icons.draw(g, font, icon, name, x + 3, top + 3, 14)
+            g.fill(x + tile - 7, top + 3, x + tile - 3, top + 7, dot)
             x += tile + 6
         }
         if (list.isEmpty()) g.centeredText(font, "No windows yet. Open the manager to add one.", width / 2, top + 20, -1)

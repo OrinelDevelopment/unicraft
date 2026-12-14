@@ -29,6 +29,8 @@ object NativeBridge {
     external fun chooseFile(title: String): String?
     /** Modal macOS folder chooser. Null when cancelled. */
     external fun chooseDirectory(title: String): String?
+    /** App icon (pid > 0) or white SF Symbol as straight-alpha RGBA, size×size. 1 on success. */
+    external fun icon(pid: Int, symbol: String?, size: Int, buffer: ByteBuffer): Int
     external fun status(slot: Int): Int
     /** 0 running, 1 source closed or disconnected, 2 capture error, 3 stopped by Unicraft. */
     external fun stopReason(slot: Int): Int

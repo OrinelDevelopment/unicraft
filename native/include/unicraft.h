@@ -17,3 +17,4 @@ int32_t unicraft_manage(int32_t slot, int32_t op, double width, double height, i
 int32_t unicraft_open_shared(int32_t slot, const char *path, int32_t fps);
 char *unicraft_choose_file(const char *title);
 char *unicraft_choose_directory(const char *title);
+int32_t unicraft_icon(int32_t pid, const char *symbol, int32_t size, void *out);

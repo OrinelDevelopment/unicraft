@@ -72,3 +72,13 @@ JNIEXPORT jstring JNICALL BRIDGE(chooseDirectory)(RECEIVER, jstring title) {
     free(path);
     return result;
 }
+JNIEXPORT jint JNICALL BRIDGE(icon)(RECEIVER, jint pid, jstring symbol, jint size, jobject buffer) {
+    if (!buffer || size <= 0) return 0;
+    void *ptr = (*env)->GetDirectBufferAddress(env, buffer);
+    jlong capacity = (*env)->GetDirectBufferCapacity(env, buffer);
+    if (!ptr || capacity < (jlong)size * size * 4) return 0;
+    const char *chars = symbol ? (*env)->GetStringUTFChars(env, symbol, NULL) : NULL;
+    jint result = unicraft_icon(pid, chars, size, ptr);
+    if (chars) (*env)->ReleaseStringUTFChars(env, symbol, chars);
+    return result;
+}

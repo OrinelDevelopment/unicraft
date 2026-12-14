@@ -19,6 +19,11 @@
   - Sparse disks with confirmation; the user picks the media.
   - A QEMU backend (ARM64/HVF, x86_64/TCG) is used when QEMU is installed.
 - **ISO library:** ISOs are referenced where they are and never copied. Added files, added folders and mounted drives are listed with EFI-detected architecture and compatible backends; missing media are flagged.
+- **Manager redesign:**
+  - Compact, flat rows with real app icons and the names people know apps by, from the app's display name rather than the process (for example "DaVinci Resolve", not its executable).
+  - Window titles are dimmed, and windows of one app are grouped.
+  - Displays and VMs use system symbols, and dock tiles carry the app icon.
+  - Older layouts keyed by process name still reconnect.
 - **Usability:**
   - A redesigned manager and a dock with live thumbnails.
   - Keybindings in their own category.
