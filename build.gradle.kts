@@ -99,6 +99,9 @@ if (System.getProperty("os.name").startsWith("Mac")) {
         outputs.file("native/build/libunicraft.dylib")
         commandLine("sh", "native/build.sh")
     }
-    tasks.named("assemble") { dependsOn(buildNative) }
+    tasks.named<ProcessResources>("processClientResources") {
+        dependsOn(buildNative)
+        from("native/build/libunicraft.dylib") { into("native/macos") }
+    }
     tasks.named("runClient") { dependsOn(buildNative) }
 }

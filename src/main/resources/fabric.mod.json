@@ -3,7 +3,7 @@
 	"id": "unicraft",
 	"version": "${version}",
 	"name": "Unicraft",
-	"description": "This is an example description! Tell everyone what your mod is about!",
+	"description": "Place and interact with live macOS windows in your Minecraft world.",
 	"authors": [
 		"Me!"
 	],
@@ -13,7 +13,7 @@
 	},
 	"license": "CC0-1.0",
 	"icon": "assets/unicraft/icon.png",
-	"environment": "*",
+	"environment": "client",
 	"entrypoints": {
 		"main": [
 			{
