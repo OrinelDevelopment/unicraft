@@ -18,8 +18,20 @@ JNIEXPORT jbyteArray JNICALL BRIDGE(listSources)(RECEIVER) {
     free(json);
     return data;
 }
-JNIEXPORT jint JNICALL BRIDGE(open)(RECEIVER, jint slot, jint id, jint pid, jint limit, jint fps) {
-    return unicraft_open(slot, id, pid, limit, fps);
+JNIEXPORT jint JNICALL BRIDGE(open)(RECEIVER, jint slot, jint kind, jint id, jint pid, jint limit, jint fps) {
+    return unicraft_open(slot, kind, (uint32_t)id, pid, limit, fps);
+}
+JNIEXPORT jint JNICALL BRIDGE(stopReason)(RECEIVER, jint slot) { return unicraft_stop_reason(slot); }
+JNIEXPORT void JNICALL BRIDGE(tune)(RECEIVER, jint slot, jint limit, jint fps) { unicraft_tune(slot, limit, fps); }
+JNIEXPORT jdoubleArray JNICALL BRIDGE(bounds)(RECEIVER, jint slot) {
+    double out[4] = {0, 0, 0, 0};
+    unicraft_bounds(slot, out);
+    jdoubleArray data = (*env)->NewDoubleArray(env, 4);
+    if (data) (*env)->SetDoubleArrayRegion(env, data, 0, 4, out);
+    return data;
+}
+JNIEXPORT jint JNICALL BRIDGE(manage)(RECEIVER, jint slot, jint op, jdouble w, jdouble h, jint edges) {
+    return unicraft_manage(slot, op, w, h, edges);
 }
 JNIEXPORT void JNICALL BRIDGE(close)(RECEIVER, jint slot) { unicraft_close(slot); }
 JNIEXPORT jint JNICALL BRIDGE(status)(RECEIVER, jint slot) { return unicraft_status(slot); }

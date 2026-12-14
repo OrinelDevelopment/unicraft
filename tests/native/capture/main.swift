@@ -1,13 +1,13 @@
 import AppKit
 
 _ = NSApplication.shared
-let testManager = WindowManager.shared
+let testManager = SourceManager.shared
 testManager.refresh()
 for _ in 0..<80 where testManager.list().isEmpty { try await Task.sleep(for: .milliseconds(100)) }
 let list = try JSONDecoder().decode([Source].self, from: Data(testManager.list().utf8))
 for i: Int32 in 0...1 {
-  let source = list.first { $0.pid == Int32(CommandLine.arguments[Int(i) + 1]) }!
-  precondition(testManager.open(i, source.id, source.pid, 640, i == 0 ? 15 : 5))
+  let source = list.first { $0.kind == .window && $0.pid == Int32(CommandLine.arguments[Int(i) + 1]) }!
+  precondition(testManager.open(i, 0, source.id, source.pid, 640, i == 0 ? 15 : 5))
 }
 let dst = malloc(640 * 640 * 4)!
 var sizes = Set<Int64>()

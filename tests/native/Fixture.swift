@@ -26,6 +26,11 @@ final class Surface: NSView {
     }
     return false
   }
+  var hovered = false
+  override func mouseMoved(with event: NSEvent) {
+    if !hovered { print("hover", event.locationInWindow); fflush(stdout) }
+    hovered = true
+  }
   override func mouseDown(with event: NSEvent) {
     clicks += 1
     report()
@@ -52,13 +57,27 @@ let app = NSApplication.shared
 app.setActivationPolicy(.regular)
 let w = NSWindow(
   contentRect: NSRect(x: Int(CommandLine.arguments[2])!, y: 200, width: 420, height: 220),
-  styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
+  styleMask: [.titled, .closable, .resizable, .miniaturizable], backing: .buffered, defer: false)
 w.collectionBehavior = [.canJoinAllSpaces]
+w.acceptsMouseMovedEvents = true
+if CommandLine.arguments.contains("float") { w.level = .floating }
 w.title = CommandLine.arguments[1]
 let surface = Surface()
 w.contentView = surface
 w.makeKeyAndOrderFront(nil)
 w.makeFirstResponder(surface)
+let center = NotificationCenter.default
+for (name, label) in [
+  (NSWindow.didEndLiveResizeNotification, "resized"), (NSWindow.didResizeNotification, "size"),
+  (NSWindow.didMiniaturizeNotification, "minimized"), (NSWindow.didDeminiaturizeNotification, "restored"),
+  (NSWindow.willCloseNotification, "closed"),
+] {
+  center.addObserver(forName: name, object: w, queue: .main) { _ in
+    print(label, Int(w.frame.width), Int(w.frame.height), Int(w.frame.minX), Int(w.frame.minY))
+    fflush(stdout)
+    if label == "closed" { exit(0) }
+  }
+}
 print(w.windowNumber)
 fflush(stdout)
 Timer.scheduledTimer(

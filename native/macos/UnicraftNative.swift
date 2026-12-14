@@ -1,9 +1,9 @@
 import Foundation
 
-private let manager = WindowManager.shared
+private let manager = SourceManager.shared
 
 @_cdecl("unicraft_native_version")
-public func version() -> Int32 { 4 }
+public func version() -> Int32 { 5 }
 
 @_cdecl("unicraft_refresh")
 public func refresh() { manager.refresh() }
@@ -12,10 +12,10 @@ public func refresh() { manager.refresh() }
 public func listSources() -> UnsafeMutablePointer<CChar>? { strdup(manager.list()) }
 
 @_cdecl("unicraft_open")
-public func openSource(_ slot: Int32, _ id: UInt32, _ pid: Int32, _ limit: Int32, _ fps: Int32)
-  -> Int32
-{
-  manager.open(slot, id, pid, limit, fps) ? 1 : 0
+public func openSource(
+  _ slot: Int32, _ kind: Int32, _ id: UInt32, _ pid: Int32, _ limit: Int32, _ fps: Int32
+) -> Int32 {
+  manager.open(slot, kind, id, pid, limit, fps) ? 1 : 0
 }
 
 @_cdecl("unicraft_close")
@@ -26,6 +26,27 @@ public func stopAll() { manager.stop() }
 
 @_cdecl("unicraft_status")
 public func status(_ slot: Int32) -> Int32 { manager.stream(slot)?.status ?? -1 }
+
+/// Why a slot stopped: 0 running, 1 source closed or disconnected, 2 capture error, 3 by host.
+@_cdecl("unicraft_stop_reason")
+public func stopReason(_ slot: Int32) -> Int32 { manager.stream(slot)?.stopReason ?? 0 }
+
+@_cdecl("unicraft_tune")
+public func tune(_ slot: Int32, _ limit: Int32, _ fps: Int32) {
+  guard (320...7680).contains(limit), (1...120).contains(fps) else { return }
+  manager.stream(slot)?.tune(limit: Int(limit), fps: fps)
+}
+
+/// Global top-left source bounds in points as x, y, w, h. Zeros when unavailable.
+@_cdecl("unicraft_bounds")
+public func bounds(_ slot: Int32, _ out: UnsafeMutablePointer<Double>?) {
+  guard let out else { return }
+  let r = manager.stream(slot)?.bounds() ?? .zero
+  out[0] = r.minX
+  out[1] = r.minY
+  out[2] = r.width
+  out[3] = r.height
+}
 
 @_cdecl("unicraft_frame_size")
 public func frameSize(_ slot: Int32) -> Int64 { manager.stream(slot)?.frames.size() ?? 0 }
