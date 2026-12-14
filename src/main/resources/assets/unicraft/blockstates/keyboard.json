@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "unicraft:block/keyboard"
+    },
+    "facing=east": {
+      "model": "unicraft:block/keyboard",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "unicraft:block/keyboard",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "unicraft:block/keyboard",
+      "y": 270
+    }
+  }
+}

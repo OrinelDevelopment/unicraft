@@ -3,9 +3,9 @@
 	"id": "unicraft",
 	"version": "${version}",
 	"name": "Unicraft",
-	"description": "Place and interact with live macOS windows in your Minecraft world.",
+	"description": "A spatial computing environment: live macOS windows, displays and virtual machines in your world.",
 	"authors": [
-		"Me!"
+		"Unicraft contributors"
 	],
 	"contact": {
 		"homepage": "https://fabricmc.net/",
@@ -13,7 +13,7 @@
 	},
 	"license": "CC0-1.0",
 	"icon": "assets/unicraft/icon.png",
-	"environment": "client",
+	"environment": "*",
 	"entrypoints": {
 		"main": [
 			{

@@ -1,0 +1,6 @@
+[18:14:02] [Render thread/INFO] (unicraft) Live window texture 840x504
+[18:14:02] [Render thread/INFO] (unicraft) Live window texture 640x384
+[18:14:04] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY creative tab true items 5
+[18:14:04] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY recipes [computer, keyboard, monitor, mouse, server]
+[18:14:04] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY persisted monitor WINDOW Fixture size 2 computer powered true panel live after restart
+[18:14:04] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY done second

@@ -1,4 +1,10 @@
 {
+  "itemGroup.unicraft.hardware": "Unicraft Hardware",
+  "block.unicraft.computer": "Unicraft Computer",
+  "block.unicraft.monitor": "Unicraft Monitor",
+  "block.unicraft.keyboard": "Unicraft Keyboard",
+  "block.unicraft.mouse": "Unicraft Mouse",
+  "block.unicraft.server": "Unicraft Server",
   "key.category.unicraft.unicraft": "Unicraft",
   "key.unicraft.manage": "Open manager",
   "key.unicraft.control": "Control panel (with Ctrl)",

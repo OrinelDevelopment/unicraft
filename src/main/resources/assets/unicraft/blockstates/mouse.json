@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "unicraft:block/mouse"
+    },
+    "facing=east": {
+      "model": "unicraft:block/mouse",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "unicraft:block/mouse",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "unicraft:block/mouse",
+      "y": 270
+    }
+  }
+}

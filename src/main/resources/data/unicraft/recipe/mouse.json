@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "B": "#minecraft:stone_buttons",
+    "S": "minecraft:quartz",
+    "R": "minecraft:redstone"
+  },
+  "pattern": [
+    " B ",
+    "SRS"
+  ],
+  "result": {
+    "id": "unicraft:mouse"
+  }
+}

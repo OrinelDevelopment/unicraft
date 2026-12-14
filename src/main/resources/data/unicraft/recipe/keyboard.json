@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "B": "#minecraft:stone_buttons",
+    "S": "minecraft:smooth_stone_slab",
+    "R": "minecraft:redstone"
+  },
+  "pattern": [
+    "BBB",
+    "SRS"
+  ],
+  "result": {
+    "id": "unicraft:keyboard"
+  }
+}

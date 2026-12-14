@@ -1,0 +1,17 @@
+[18:13:24] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY creative tab true items 5
+[18:13:24] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY recipes [computer, keyboard, monitor, mouse, server]
+[18:13:26] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY client entities monitors 1 computers 1 servers 1
+[18:13:27] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY computer screen [○ Power off][Link 1 nearby monitor][Refresh][Done]
+[18:13:32] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY picked fixture
+[18:13:32] [Render thread/INFO] (unicraft) Live window texture 840x504
+[18:13:32] [Render thread/INFO] (unicraft) Live window texture 640x384
+[18:13:32] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY monitor entity kind WINDOW key Fixture size 1 owner true computer BlockPos{x=2, y=100, z=-5}
+[18:13:32] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY monitor panel true live true width 0.875 at 0.5,100.5437500178814,-4.369
+[18:13:34] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY size 2 width 2.0 framed true
+[18:13:36] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY screenshot now
+[18:13:41] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY keyboard opened net.minecraft.client.gui.screens.ConfirmScreen@6fe1a369
+[18:13:41] [Render thread/INFO] (unicraft) Live window texture 840x504
+[18:13:42] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY keyboard control true panel monitor true
+[18:13:42] [Render thread/INFO] (unicraft) Live window texture 640x384
+[18:13:43] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY mouse opened dock true
+[18:13:43] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY done first

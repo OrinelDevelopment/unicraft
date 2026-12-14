@@ -32,7 +32,7 @@ object PanelInput {
 }
 
 // The empty Screen releases the Minecraft cursor while world rendering continues.
-class InteractionScreen private constructor(internal val panel: Panel) : Screen(text("Window control")) {
+class InteractionScreen private constructor(val panel: Panel) : Screen(text("Window control")) {
     companion object {
         private val log = LoggerFactory.getLogger("unicraft")
         var active: InteractionScreen? = null

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "unicraft:block/server_front",
+    "side": "unicraft:block/server_side",
+    "top": "unicraft:block/server_top"
+  }
+}

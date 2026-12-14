@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "unicraft:block/server"
+    },
+    "facing=east": {
+      "model": "unicraft:block/server",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "unicraft:block/server",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "unicraft:block/server",
+      "y": 270
+    }
+  }
+}

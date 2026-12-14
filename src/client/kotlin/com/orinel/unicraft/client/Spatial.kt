@@ -112,7 +112,7 @@ object Spatial {
         val inside = u in 0.0..1.0 && v in 0.0..1.0
         if (inside || clamp) return SurfaceHit(panel,u.coerceIn(0.0,0.999999),v.coerceIn(0.0,0.999999),
             t.toDouble(), Region.CONTENT, lx, ly)
-        if (!panel.framed) return null
+        if (!panel.framed || panel.monitor != null) return null
         // Frame: title bar above, a thin resize border on the other sides.
         val b = c.border
         if (abs(lx) > c.halfW + b || ly < -c.halfH - b || ly > c.halfH + c.bar) return null

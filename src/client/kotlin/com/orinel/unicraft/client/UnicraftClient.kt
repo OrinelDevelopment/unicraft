@@ -11,12 +11,13 @@ object UnicraftClient : ClientModInitializer {
         NativeBridge.load()
         check(NativeBridge.getVersion() == NativeBridge.ABI) { "Rebuild Unicraft with native/build.sh" }
         Keys.register()
-        Hardware.registerClient()
+        HardwareClient.registerClient()
         ClientLifecycleEvents.CLIENT_STARTED.register { Settings.load() }
         ClientTickEvents.END_CLIENT_TICK.register { client ->
             Layouts.sync(client)
             Placement.tick(client)
             Reconnect.tick()
+            SourceCatalog.tick()
             Vms.tick()
             while (Keys.manage.consumeClick()) {
                 if (client.player != null && client.gui.screen() == null) client.gui.setScreen(DeskScreen())

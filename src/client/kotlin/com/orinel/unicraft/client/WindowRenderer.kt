@@ -65,7 +65,7 @@ object WindowRenderer {
             val material = panel.texture.material
             val hover = if (controlling?.panel === panel) controlling.hover else null
             context.submitNodeCollector().submitCustomGeometry(stack, material) { pose, buffer ->
-                if (panel.framed && panel.monitor == null) chrome(pose, buffer, c, focus, hover)
+                if (panel.framed) chrome(pose, buffer, c, focus, hover, panel.monitor == null)
                 val f = flags(focus, CONTENT)
                 vertex(pose, buffer, f, -half, -h, 0f, 0f, 1f)
                 vertex(pose, buffer, f, half, -h, 0f, 1f, 1f)
@@ -77,11 +77,11 @@ object WindowRenderer {
     }
 
     /** Backplate with a title strip, a back face and four sides, plus three title buttons. */
-    private fun chrome(pose: PoseStack.Pose, buffer: VertexConsumer, c: Chrome, focus: Boolean, hover: SurfaceHit?) {
+    private fun chrome(pose: PoseStack.Pose, buffer: VertexConsumer, c: Chrome, focus: Boolean, hover: SurfaceHit?, title: Boolean) {
         val x0 = (-c.halfW - c.border).toFloat()
         val x1 = (c.halfW + c.border).toFloat()
         val y0 = (-c.halfH - c.border).toFloat()
-        val y1 = (c.halfH + c.bar).toFloat()
+        val y1 = (c.halfH + if (title) c.bar else c.border).toFloat()
         val front = -0.003f
         val back = -(c.bar * 0.4).toFloat()
         val face = flags(focus, FACE)
@@ -99,7 +99,7 @@ object WindowRenderer {
         wall(x1, y0, x1, y1)
         wall(x0, y0, x1, y0)
         wall(x1, y1, x0, y1)
-        for (i in 0 until Chrome.buttons) {
+        if (title) for (i in 0 until Chrome.buttons) {
             val (bx, by) = c.button(i)
             val r = c.radius.toFloat()
             val lit = hover?.region == Region.BUTTON && hover.button == i
