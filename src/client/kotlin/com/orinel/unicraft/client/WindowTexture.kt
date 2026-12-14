@@ -35,8 +35,6 @@ class WindowTexture(private val slot: Int) {
     val aspect get() = resources?.texture()?.let { it.getWidth(0).toFloat() / it.getHeight(0) } ?: 1f
 
     fun opaqueAt(u: Double, v: Double): Boolean {
-        // Leave the latest native frame pending if the GPU is still using both buffers.
-        if (uploads?.available() == false) return ready
         val pixels = image ?: return false
         val x = (u*pixels.width).toInt().coerceIn(0,pixels.width-1)
         val y = (v*pixels.height).toInt().coerceIn(0,pixels.height-1)

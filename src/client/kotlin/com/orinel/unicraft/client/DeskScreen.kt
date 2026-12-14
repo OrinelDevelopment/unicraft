@@ -161,7 +161,7 @@ class DeskScreen(private var selected: Panel? = null, private var view: View = V
             y += 18
         }
         row(Pair(if (live) "Source…" else "Connect") { show(View.PICK, p.kind) },
-            Pair("Control") { InteractionScreen.request(p) }, true, live && !p.minimized)
+            Pair("Control") { InteractionScreen.request(p) }, true, live && !p.minimized && p.hotbar == null)
         row(Pair("Place") { Placement.start(p,false) }, Pair("Adjust") { minecraft.gui.setScreen(ArrangeScreen(p)) }, live, live)
         row(Pair("Position") { show(View.POSITION) }, Pair("Quality") { show(View.CAPTURE) })
         row(Pair(if (p.minimized) "Restore" else "Minimize") {
@@ -311,7 +311,7 @@ class DeskScreen(private var selected: Panel? = null, private var view: View = V
             p == null -> "Layouts save locally. Connect to start sharing."
             p.source == null -> "Offline   ·   ${p.ref?.label ?: "no source"}"
             else -> when (NativeBridge.status(p.slot)) {
-                1 -> "Live  ·  ${p.kind.label}  ·  ${p.limit} px  ·  ${p.fps} fps  ·  streams ${Desktop.streams}/${Settings.current.streams}" + if (p.minimized) "  ·  minimized" else ""
+                1 -> "Live  ·  ${p.kind.label}  ·  ${p.limit} px  ·  ${p.fps} fps  ·  streams ${Desktop.streams}/${Settings.current.streams}" + (p.hotbar?.let { "  ·  slot ${it+1}" } ?: if (p.minimized) "  ·  minimized" else "")
                 0 -> "Waiting for a frame. Make the source visible."
                 else -> "Capture stopped. Choose a source to reconnect."
             }

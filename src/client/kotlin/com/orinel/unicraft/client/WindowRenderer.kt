@@ -44,6 +44,10 @@ object WindowRenderer {
         val focal = abs(state.projectionMatrix.m11()).coerceAtLeast(0.01f) * height / 2
         for (panel in panels) {
             if (panel.source == null || panel.minimized || NativeBridge.status(panel.slot) != 1) continue
+            if (panel.hotbar != null) {
+                if (frame % 15 == 0L) adapt(panel, false, Double.POSITIVE_INFINITY, focal)
+                continue
+            }
             val origin = Spatial.origin(panel)
             val radius = panel.width * 0.6 * hypot(1.0, 1.0/panel.texture.aspect) + 0.4
             val visible = state.cullFrustum.isVisible(AABB(

@@ -19,6 +19,7 @@ data class Layout(
     val width: Float, val limit: Int, val fps: Int, val roll: Float = 0f,
     val kind: String? = null, val key: String? = null, val minimized: Boolean = false,
     val order: Int = 0, val frameless: Boolean = false, val density: Double = 0.0,
+    val hotbar: Int? = null,
 ) {
     fun panel(slot: Int): Panel {
         require(listOf(x,y,z).all { it.isFinite() } && yaw.isFinite() && pitch.isFinite() && roll.isFinite())
@@ -34,6 +35,7 @@ data class Layout(
             it.fps = fps.takeIf { rate -> rate in Desktop.rates } ?: 30
             it.ref = if (kind != null && key != null) SourceRef(kind, key.take(200)) else null
             it.minimized = minimized
+            it.hotbar = hotbar?.takeIf { slot -> slot in 0..8 && !minimized }
             it.order = order.coerceAtLeast(0)
             it.framed = !frameless
             it.density = density.takeIf { d -> d.isFinite() && d > 0 } ?: 0.0
@@ -68,7 +70,10 @@ object Layouts {
             Desktop.json.fromJson(Files.readString(path), Array<Layout>::class.java)
                 .take(Desktop.SLOTS).mapIndexed { index, layout -> layout.panel(index) }
         }.onSuccess {
-            Desktop.panels.addAll(it)
+            for (panel in it) {
+                if (panel.hotbar?.let(PanelHotbar::stored) != null) panel.hotbar = null
+                Desktop.panels.add(panel)
+            }
             Desktop.restoreOrders()
         }.onFailure {
             warning = "Layout unreadable. Saving disabled."

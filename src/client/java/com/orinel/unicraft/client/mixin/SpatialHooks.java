@@ -42,6 +42,12 @@ abstract class PlacementKeys {
         if (handle != Minecraft.getInstance().getWindow().handle()) return;
         // Desktop exit is checked before any screen can consume the key.
         if (DesktopMode.preKey(event, action)) { ci.cancel(); return; }
+        if (action == 1 && event.isEscape() && !event.hasShiftDown()
+            && Minecraft.getInstance().gui.screen() instanceof InteractionScreen control) {
+            control.onClose();
+            ci.cancel();
+            return;
+        }
         if (action != 0 && Placement.key(event, action != 1)) ci.cancel();
     }
 }
@@ -51,8 +57,15 @@ abstract class PlacementMouse {
     @Inject(method = "onButton", at = @At("HEAD"), cancellable = true)
     private void unicraft$button(long handle, MouseButtonInfo button, int action, CallbackInfo ci) {
         Minecraft mc = Minecraft.getInstance();
-        if (action == 1 && handle == mc.getWindow().handle() && mc.gui.screen() == null
-            && mc.isWindowActive() && Placement.click(button.button())) ci.cancel();
+        if (handle != mc.getWindow().handle()) return;
+        // A second button must not replace or clear vanilla's active drag button.
+        if (mc.gui.screen() instanceof InteractionScreen control && control.blocksButton(button.button())) {
+            ci.cancel();
+            return;
+        }
+        if (action == 1 && mc.gui.screen() == null
+            && mc.gui.overlay() == null && mc.isWindowActive()
+            && (Placement.click(button.button()) || InteractionScreen.direct(button.button(), button.hasShiftDown()))) ci.cancel();
     }
 
     @Inject(method = "onScroll", at = @At("HEAD"), cancellable = true)
@@ -65,6 +78,11 @@ abstract class PlacementMouse {
 
 @Mixin(Hud.class)
 abstract class FocusCursor {
+    @Inject(method = "extractItemHotbar", at = @At("TAIL"))
+    private void unicraft$slots(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+        PanelHotbar.draw(graphics);
+    }
+
     @Inject(method = "extractCrosshair", at = @At("HEAD"), cancellable = true)
     private void unicraft$cursor(GuiGraphicsExtractor graphics, CallbackInfo ci) {
         var screen = Minecraft.getInstance().gui.screen();

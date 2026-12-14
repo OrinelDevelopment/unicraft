@@ -1,4 +1,4 @@
-# Unicraft 2.0
+# Unicraft 2.1 development build
 
 A spatial computing environment inside Minecraft 26.4 on macOS. Native windows, whole displays and real virtual machines become panels in the world. You can move, frame, resize and control them, mount them on in-game monitors, or take over the whole game window as a macOS desktop.
 
@@ -6,7 +6,7 @@ A spatial computing environment inside Minecraft 26.4 on macOS. Native windows, 
 
 ## Install
 
-Build on macOS with Xcode and a JDK supported by the project. Run `./gradlew build` and put **build/libs/unicraft-2.0.0.jar** in the mods directory with Fabric API and Fabric Language Kotlin (Fabric Loader 0.20.1 or later). The JAR contains a universal (arm64 and x86_64) capture library and the signed `UnicraftVM` helper. Install it on servers too: the hardware blocks are registered on both sides. The client needs macOS 14 or newer.
+Build on macOS with Xcode and a JDK supported by the project. Run `./gradlew build` and put **build/libs/unicraft-2.1.0-dev.jar** in the mods directory with Fabric API and Fabric Language Kotlin (Fabric Loader 0.20.1 or later). The JAR contains a universal (arm64 and x86_64) capture library and the signed `UnicraftVM` helper. Install it on servers too: the hardware blocks are registered on both sides. The client needs macOS 14 or newer.
 
 Permissions macOS asks for, each only when you use the feature:
 
@@ -37,11 +37,18 @@ Panels have an optional 3D frame with a title bar:
 
 ### Direct control
 
-Aim at a panel and press **Ctrl+I**. After *Allow once* the cursor is released over the live world:
+Aim at the live panel and **left-click or right-click**. The cursor moves freely over the world and typing goes to the focused panel. A VM receives the first press directly. For a native window or display, the opening click requests consent and is never replayed. Choose *Allow once*, then click the content. **Ctrl+I** remains available. Shift + right-click on a monitor keeps the block controls accessible.
 
 - Clicks, drags, hover, scrolling, text and shortcuts go to the window. Shift+Esc sends Escape to the app.
 - For displays, input goes to the window under the Unicraft pointer, and the real cursor never moves.
-- Esc or Ctrl+I ends control.
+- Esc or Ctrl+I ends control. Click another panel to switch targets. Native targets require a new grant.
+- Hold the button to select text or drag within the target. Dragging past an edge stays captured by the original panel. Cross-app file transfers are unsupported.
+
+### Carry a window
+
+Select a hotbar slot, aim at a free-standing panel and **Shift + middle-click**. A blue tab marks the slot. Your item stays in place. Select the marked slot and repeat the gesture to start placement. Left-click to place or press Esc to return it to the slot. An occupied slot always retrieves its panel first.
+
+Bindings belong to the local world and dimension. A stored panel keeps its stream connected, skips world texture uploads and uses reduced capture rates with adaptive quality enabled. Reconnect a disconnected source in the manager. Block-mounted monitors stay with their blocks.
 
 ### Desktop mode
 

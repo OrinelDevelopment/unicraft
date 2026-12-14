@@ -136,7 +136,7 @@ object Spatial {
         return SurfaceHit(panel, su, sv, t.toDouble(), Region.EDGE, lx, ly, edges)
     }
 
-    private fun visible(p: Panel) = p.live && !p.minimized
+    private fun visible(p: Panel) = p.hotbar == null && !p.minimized && p.live
 
     /** Nearest panel under the cursor: opaque content pixels or frame, not behind blocks. */
     fun pick(x: Double = 0.5, y: Double = 0.5): SurfaceHit? {

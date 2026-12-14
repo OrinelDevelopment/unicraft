@@ -20,9 +20,12 @@ object Placement {
     val panel get() = active?.panel
 
     fun start(p: Panel, fresh: Boolean) {
+        if (p.minimized) Dock.restore(p)
         active = Preview(p,fresh)
+        p.hotbar = null
         p.order = Desktop.nextOrder()
-        Minecraft.getInstance().gui.setScreen(null)
+        val gui = Minecraft.getInstance().gui
+        if (gui.screen() != null) gui.setScreen(null)
         hint("Click place  ·  Right-click snap  ·  Scroll depth  ·  Esc cancel")
     }
 

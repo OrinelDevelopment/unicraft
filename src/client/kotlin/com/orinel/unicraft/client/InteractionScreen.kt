@@ -38,6 +38,22 @@ class InteractionScreen private constructor(val panel: Panel) : Screen(text("Win
         var active: InteractionScreen? = null
             private set
 
+        // Opening the screen before vanilla dispatch lets MouseHandler own the original
+        // down, drag and release. A consent dialog must never receive the opening click.
+        @JvmStatic fun direct(button: Int, shift: Boolean): Boolean {
+            if (!Keys.ready || Placement.panel != null) return false
+            val mc = Minecraft.getInstance()
+            if (mc.level == null || !mc.mouseHandler.isMouseGrabbed) return false
+            if (button == 2 && shift) return PanelHotbar.toggle(mc)
+            if (button != 1 && button != 3) return false
+            val hit = Spatial.pick() ?: return false
+            if (shift && button == 3 && hit.panel.monitor != null) return false
+            request(hit.panel)
+            val screen = mc.gui.screen() as? InteractionScreen ?: return true
+            screen.openingHit = hit
+            return false
+        }
+
         @JvmStatic fun request(panel: Panel) {
             val mc = Minecraft.getInstance()
             val source = panel.source ?: return
@@ -68,6 +84,7 @@ class InteractionScreen private constructor(val panel: Panel) : Screen(text("Win
     private val source = panel.source
     private var result = 0
     private var held = 0
+    private var openingHit: SurfaceHit? = null
     private var lastHit: SurfaceHit? = null
     private var shortcut = false
     private var lastMove = 0L
@@ -103,7 +120,7 @@ class InteractionScreen private constructor(val panel: Panel) : Screen(text("Win
     }
 
     private fun valid() = minecraft.isWindowActive && minecraft.level != null &&
-        panel in Desktop.all && source != null && panel.source === source &&
+        panel.hotbar == null && !panel.minimized && panel in Desktop.all && source != null && panel.source === source &&
         panel.texture.ready && NativeBridge.status(panel.slot) == 1
 
     override fun removed() {
@@ -168,10 +185,27 @@ class InteractionScreen private constructor(val panel: Panel) : Screen(text("Win
         startPanel = Vec3(panel.x, panel.y, panel.z)
     }
 
+    fun blocksButton(button: Int) = held != 0 && held != button
+
     override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
         if (held != 0 || (!event.isLeftMouse && !event.isRightMouse)) return true
-        val ray = ray(event.x(), event.y()) ?: return true
-        val point = hit(event.x(),event.y()) ?: return true
+        val first = openingHit
+        openingHit = null
+        if (result != 1 || !valid()) return true
+        val ray = (if (first != null) Spatial.ray() else ray(event.x(),event.y())) ?: return true
+        val point = first ?: Spatial.pick(event.x()/width, event.y()/height) ?: return true
+        if (point.panel !== panel) {
+            request(point.panel)
+            // Native targets always require fresh consent. Only a guest can open immediately.
+            val next = active
+            if (next != null && next.panel === point.panel) next.beginPress(point, ray, event, false)
+            return true
+        }
+        return beginPress(point, ray, event, doubleClick)
+    }
+
+    private fun beginPress(point: SurfaceHit, ray: Ray, event: MouseButtonEvent, doubleClick: Boolean): Boolean {
+        if (result != 1) return true
         panel.raise()
         if (event.isLeftMouse && point.region == Region.BUTTON) { button(point.button); return true }
         held = event.button()

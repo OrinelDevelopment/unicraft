@@ -13,6 +13,7 @@ object Dock {
     private val zoomed = mutableSetOf<Panel>()
 
     fun minimize(panel: Panel) {
+        panel.hotbar = null
         panel.minimized = true
         if (panel.kind.manageable) NativeBridge.manage(panel.slot, WindowOp.MINIMIZE.code, 0.0, 0.0, 0)
         Layouts.save()
@@ -20,6 +21,7 @@ object Dock {
     }
 
     fun restore(panel: Panel) {
+        panel.hotbar = null
         panel.minimized = false
         if (panel.kind.manageable) NativeBridge.manage(panel.slot, WindowOp.RESTORE.code, 0.0, 0.0, 0)
         panel.raise()
@@ -47,6 +49,7 @@ object Dock {
     fun bringHere(panel: Panel) {
         if (panel.monitor != null) return
         net.minecraft.client.Minecraft.getInstance().player?.let(panel::place)
+        panel.hotbar = null
         panel.minimized = false
         panel.raise()
         Layouts.save()
@@ -75,6 +78,7 @@ class DockScreen : Screen(text("Unicraft dock")) {
             val main = addRenderableWidget(FlatButton(x, top, tile, tile * 10 / 16, text(""), {
                 when {
                     panel.source == null -> minecraft.gui.setScreen(DeskScreen(panel))
+                    panel.hotbar != null -> Placement.start(panel, false)
                     panel.minimized -> { Dock.restore(panel); Dock.look(panel); onClose() }
                     else -> { panel.raise(); Dock.look(panel); onClose() }
                 }

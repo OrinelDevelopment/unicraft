@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.1.0-dev · Unreleased
+
+- Left and right clicks focus live panels directly. Native input retains session consent. Escape releases focus, and a second mouse button no longer interrupts a drag.
+- Shift + middle-click stores and retrieves free-standing panels in client-side hotbar slots. Placement cancellation restores the binding.
+- Transparent pixels remain click-through when upload buffers are busy.
+- Panel uploads now use two reusable GPU-fenced buffers. VM frame reads tolerate truncated files and the helper handles closed pipes. Added guest key transitions and layout selection.
+
 ## 2.0.0 · 14 December 2026
 
 First public release. Unicraft is now MIT licensed, has a proper icon, and ships with Modrinth and CurseForge publishing support.

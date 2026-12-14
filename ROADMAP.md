@@ -10,6 +10,13 @@ Each stage has a build and test gate. Local development targets Minecraft 26.4 a
 - [x] 1.2: unlit rendering, free and snapped placement, direct in-world control, outline suppression.
 - [x] 2.0: unified sources, window manager, display capture, desktop mode, hardware blocks, virtual machines.
 
+## 2.1 development
+
+- [x] Compile direct click focus and hotbar placement against 26.4. Standalone WindowTest covers button IDs, slot conflicts, layout round trips, cancellation state, rotation and drag clamping.
+- [ ] Verify first press, consent cancellation, native text selection, drag release, scrolling, focus switching and Escape in a freshly launched client.
+- [ ] Verify slot markers, placement cancellation, world reload and monitor configuration in game.
+- [ ] Stress live texture replacement on MoltenVK. The standalone upload test checks buffer lifetime with simulated GPU interfaces.
+
 ## Remaining validation
 
 - Exercise the Intel slice on Intel hardware and test the oldest targeted macOS version.

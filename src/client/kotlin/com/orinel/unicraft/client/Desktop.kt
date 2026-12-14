@@ -16,6 +16,7 @@ class Panel(val slot: Int) {
     var fps = 30
     /** Hidden in the world; the native window is minimized when it is a window source. */
     var minimized = false
+    var hotbar: Int? = null
     /** Larger is in front. Coplanar panels are offset along their normal by rank. */
     var order = 0
     var framed = Settings.current.frames
@@ -39,7 +40,7 @@ class Panel(val slot: Int) {
     val live get() = source != null && NativeBridge.status(slot) == 1 && texture.ready
     val height get() = width / texture.aspect
 
-    fun layout() = Layout(x,y,z,yaw,pitch,width,limit,fps,roll,ref?.kind,ref?.key,minimized,order,!framed,density)
+    fun layout() = Layout(x,y,z,yaw,pitch,width,limit,fps,roll,ref?.kind,ref?.key,minimized,order,!framed,density,hotbar)
 
     fun place(player: net.minecraft.client.player.LocalPlayer) {
         val center = player.eyePosition.add(player.lookAngle.scale(3.0))
@@ -68,6 +69,9 @@ class Panel(val slot: Int) {
         yaw = saved.yaw
         pitch = saved.pitch
         roll = saved.roll
+        hotbar = saved.hotbar
+        density = saved.density
+        order = saved.order
     }
 
     fun scaleBy(delta: Double) {
