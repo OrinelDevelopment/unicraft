@@ -2,6 +2,8 @@ package com.orinel.unicraft.client
 
 import com.mojang.blaze3d.platform.NativeImage
 import com.mojang.renderpearl.api.textures.FilterMode
+import com.mojang.renderpearl.api.GpuFormat
+import com.mojang.renderpearl.api.textures.GpuTexture
 import com.mojang.blaze3d.systems.RenderSystem
 import net.minecraft.client.Minecraft
 import net.minecraft.client.renderer.texture.ExternalTextureProvider
@@ -16,12 +18,25 @@ class WindowTexture(private val slot: Int) {
     private val logger = LoggerFactory.getLogger("unicraft")
     private var image: NativeImage? = null
     private var resources: TextureResources? = null
+    private var uploads: PanelUploads? = null
+
+    private fun retire(texture: TextureResources?) {
+        val staging = uploads
+        uploads = null
+        if (texture != null) RenderSystem.queueFencedTask {
+            staging?.close()
+            texture.close()
+        }
+    }
+
     private var warned = false
     val ready get() = resources != null
     val size get() = resources?.texture()?.let { it.getWidth(0).toLong() shl 32 or it.getHeight(0).toLong() } ?: 0L
     val aspect get() = resources?.texture()?.let { it.getWidth(0).toFloat() / it.getHeight(0) } ?: 1f
 
     fun opaqueAt(u: Double, v: Double): Boolean {
+        // Leave the latest native frame pending if the GPU is still using both buffers.
+        if (uploads?.available() == false) return ready
         val pixels = image ?: return false
         val x = (u*pixels.width).toInt().coerceIn(0,pixels.width-1)
         val y = (v*pixels.height).toInt().coerceIn(0,pixels.height-1)
@@ -42,6 +57,8 @@ class WindowTexture(private val slot: Int) {
             return resources != null
         }
 
+        // Leave the latest native frame pending if the GPU is still using both buffers.
+        if (uploads?.available() == false) return ready
         val pixels = image?.takeIf { it.width == width && it.height == height }
             ?: NativeImage(NativeImage.Format.RGBA, width, height, false).also {
                 image?.close()
@@ -59,15 +76,17 @@ class WindowTexture(private val slot: Int) {
 
         val current = resources
         if (current == null || current.texture().getWidth(0) != width || current.texture().getHeight(0) != height) {
-            // from2dImage already uploads the first frame.
-            val next = TextureResources.from2dImage({ "Unicraft Window" }, pixels, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR))
+            val texture = device.createTexture({ "Unicraft Window" },
+                GpuTexture.USAGE_COPY_DST or GpuTexture.USAGE_TEXTURE_BINDING,
+                GpuFormat.RGBA8_UNORM, width, height, 1, 1)
+            val next = TextureResources(texture, device.createTextureView(texture),
+                RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR))
+            retire(current)
+            uploads = PanelUploads(device, width * height * 4)
             Minecraft.getInstance().textureManager.registerProvider(id, ExternalTextureProvider(next))
             resources = next
-            current?.close()
-            logger.info("Live window texture {}x{}", width, height)
-        } else {
-            pixels.writeToGpuTexture(device.createCommandEncoder(), current.texture())
         }
+        uploads!!.upload(pixels.getPixelBytes(), resources!!.texture(), width, height)
         return true
     }
 
@@ -75,7 +94,7 @@ class WindowTexture(private val slot: Int) {
         if (ready) Minecraft.getInstance().textureManager.release(id)
         image?.close()
         image = null
-        resources?.close()
+        retire(resources)
         resources = null
     }
 }
