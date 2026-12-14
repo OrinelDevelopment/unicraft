@@ -81,6 +81,13 @@ Open a Server block (or + VM → manager) and create a machine. You choose cores
 | QEMU ARM64 | ARM64, hardware accelerated (HVF) | Needs a user-installed QEMU |
 | QEMU x86_64 | x86_64, emulated (TCG) | Needs a user-installed QEMU. Slow |
 
+**ISO library:** ISOs stay where they are, like in VMware or Parallels. Unicraft never copies or moves them.
+- *ISO library* in the VM manager lists ISOs you added, the contents of folders you added, and any mounted drive (for example a Ventoy stick).
+- Each entry shows the architecture, read from the ISO's EFI boot loader, and which backend can boot it here.
+- Choosing an ISO for a new machine picks a matching backend. An incompatible ISO is refused for an existing machine.
+- Unplugged media show as *missing*. Starting a machine whose ISO is missing says so instead of failing silently.
+- *Forget* only removes the list entry, never the file.
+
 Each machine runs in its own `UnicraftVM` process and stores its data under `~/Library/Application Support/Unicraft/VMs/<name>/`. Available actions: start, ACPI shutdown, force stop, restart, pause and resume. Closing Minecraft asks running guests to shut down and forces them off after 20 seconds. macOS guests are not supported; see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Privacy and safety

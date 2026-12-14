@@ -27,6 +27,8 @@ object NativeBridge {
     external fun openShared(slot: Int, path: String, fps: Int): Int
     /** Modal macOS file chooser. Null when cancelled. */
     external fun chooseFile(title: String): String?
+    /** Modal macOS folder chooser. Null when cancelled. */
+    external fun chooseDirectory(title: String): String?
     external fun status(slot: Int): Int
     /** 0 running, 1 source closed or disconnected, 2 capture error, 3 stopped by Unicraft. */
     external fun stopReason(slot: Int): Int

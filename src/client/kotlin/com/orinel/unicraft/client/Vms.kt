@@ -136,6 +136,8 @@ object Vms {
         // QEMU can boot into its firmware shell without media; Virtualization needs something to boot.
         if (config.backend == null && config.disk == null && config.iso == null && config.kernel == null)
             return "Choose installation media first"
+        if (config.iso != null && !Files.isRegularFile(Path.of(config.iso)))
+            return "Installation media not found (${config.iso.substringAfterLast('/')}). Reconnect the drive or eject it."
         if (!VmBackend.of(config.backend).available) return "${VmBackend.of(config.backend).label} is not available on this Mac"
         val exe = helper() ?: return "VM helper unavailable"
         val s = Settings.current

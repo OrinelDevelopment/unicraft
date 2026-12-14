@@ -86,6 +86,8 @@ The dylib maps the file read-only and discards frames whose sequence changed dur
 - `suspend` saves machine state and quits; the next start restores it (Apple silicon, macOS 14+; the x86_64 slice does not compile those APIs).
 - When stdin reaches EOF (Unicraft exited or crashed), the helper requests a shutdown and forces it after 20 s.
 
+**ISO library.** `IsoLibrary` stores only paths (`iso-library.json`): added files and added folders, plus `/Volumes/*`, scanned three levels deep on a virtual thread. Architecture comes from the ISO 9660 directory `/EFI/BOOT` (`BOOTAA64`, `BOOTX64`, `BOOTIA32`), read-only, with the file name as a fallback. Results are cached by path, size and modification time. Media are attached read-only and never copied.
+
 **QEMU backend.** The same helper protocol drives a user-installed QEMU: aarch64 with HVF and EDK2 firmware, or x86_64 with TCG. QEMU runs headless; frames come from QMP `screendump` and input from QMP `input-send-event` with a USB tablet. QEMU writes a pidfile, so Unicraft can stop an orphaned QEMU if the helper is killed.
 
 **Investigated, not supported:**

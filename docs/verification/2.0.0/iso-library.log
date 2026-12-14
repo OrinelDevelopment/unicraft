@@ -1,0 +1,18 @@
+VERIFY entry alpine-virt-3.25.0-aarch64.iso | ARM64 | present true | Added | boots [VZ, QEMU_ARM]
+VERIFY entry unicraft-test.iso | X86_64 | present true | Folder isofolder | boots [QEMU_X86]
+VERIFY entry Windows11_Client_arm64_en-us_26300_9457.iso | ARM64 | present true | Added | boots [VZ, QEMU_ARM]
+VERIFY entry alpine-extended-3.25.0-x86_64.iso | X86_64 | present false | Added | boots [QEMU_X86]
+VERIFY entry missing.iso | UNKNOWN | present false | Added | boots [VZ, QEMU_ARM, QEMU_X86]
+VERIFY library for form [alpine-virt-3.25.0-aarch64.iso  ·  ARM64  ·  0.1 GB  ·  Added][unicraft-test.iso  ·  x86_64  ·  0.0 GB  ·  Folder isofolder][Windows11_Client_arm64_en-us_26300_9457.iso  ·  ARM64  ·  8.5 G…][alpine-extended-3.25.0-x86_64.iso  ·  x86_64  ·  missing  ·  Added][missing.iso  ·  unknown  ·  missing  ·  
+VERIFY form after ARM64 ISO [Cores   2][Memory   4 GB][Disk   32 GB (sparse)][Apple Virtualization][alpine-virt-3.25.0-aarch64.iso][Back][Create…]
+VERIFY form after x86 ISO [Cores   2][Memory   4 GB][Disk   32 GB (sparse)][QEMU x86_64 (emulated)][unicraft-test.iso][Back][Create…]
+VERIFY form after x86 ISO [Cores   2][Memory   4 GB][Disk   64 GB (sparse)][QEMU x86_64 (emulated)][unicraft-test.iso][Back][Create…]
+VERIFY form after x86 ISO [Cores   2][Memory   4 GB][Disk   128 GB (sparse)][QEMU x86_64 (emulated)][unicraft-test.iso][Back][Create…]
+VERIFY form after x86 ISO [Cores   2][Memory   4 GB][Disk   8 GB (sparse)][QEMU x86_64 (emulated)][unicraft-test.iso][Back][Create…]
+VERIFY created iso <tmp>/isofolder/unicraft-test.iso backend qemu-x86_64
+VERIFY iso files under Application Support/Unicraft 0
+VERIFY incompatible attach kept iso unicraft-test.iso library still open true
+VERIFY start with missing media: Installation media not found (alpine-extended-3.25.0-x86_64.iso). Reconnect the drive or eject it.
+VERIFY delete true
+VERIFY after forget 0 missing entries; windows iso still on disk true
+VERIFY done

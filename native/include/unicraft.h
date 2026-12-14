@@ -16,3 +16,4 @@ int32_t unicraft_input(int32_t slot, int32_t kind, double x, double y, int32_t k
 int32_t unicraft_manage(int32_t slot, int32_t op, double width, double height, int32_t edges);
 int32_t unicraft_open_shared(int32_t slot, const char *path, int32_t fps);
 char *unicraft_choose_file(const char *title);
+char *unicraft_choose_directory(const char *title);

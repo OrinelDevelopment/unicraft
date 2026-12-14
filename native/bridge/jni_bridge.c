@@ -63,3 +63,12 @@ JNIEXPORT jstring JNICALL BRIDGE(chooseFile)(RECEIVER, jstring title) {
     free(path);
     return result;
 }
+JNIEXPORT jstring JNICALL BRIDGE(chooseDirectory)(RECEIVER, jstring title) {
+    const char *chars = title ? (*env)->GetStringUTFChars(env, title, NULL) : NULL;
+    char *path = unicraft_choose_directory(chars);
+    if (chars) (*env)->ReleaseStringUTFChars(env, title, chars);
+    if (!path) return NULL;
+    jstring result = (*env)->NewStringUTF(env, path);
+    free(path);
+    return result;
+}

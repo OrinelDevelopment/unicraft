@@ -65,6 +65,11 @@ Before any desktop-mode click, the driver asks a native tool which window is top
 | | NAT networking: DHCP lease 192.168.64.4, ping to the gateway with 0 % loss | ✔ | same |
 | | Suspend to disk (`suspended.vzvmsave`), helper exit, restore on the next start: the same shell session continued (`marker-before-suspend`, then `marker-after-restore`, uptime 1 min) | ✔ | same, vz-alpine-vz2 |
 | | Guest `poweroff`: "guest shut down", helper exited, machine deleted | ✔ | vz-alpine-vz2 |
+| ISO library | ISOs referenced in place: no ISO under Application Support afterwards, and `vm.json` points to the original path | ✔ | iso-library.log |
+| | Architecture from the EFI loader (`BOOTAA64`/`BOOTX64`): both Downloads ISOs ARM64; a name-only-anonymous test ISO x86_64 | ✔ | iso-library.log |
+| | Backend follows the chosen ISO in the creation form; an ARM64 ISO refused for an x86 QEMU machine | ✔ | iso-library.log |
+| | Folder scan; mounted-volume scan (same code path, Ventoy stick unplugged during this test) | ✔ / ◐ | iso-library.log |
+| | Unplugged ISO listed as missing; start refused with a clear message; Forget leaves files intact | ✔ | iso-library.log |
 | Performance | Adaptive capture resolution and rate (1280 px texture for a 2940 px display at range) | ✔ | window-desktop-r2 |
 | | World-change cleanup closes every slot | ✔ | final-r7 (`still open 0`) |
 

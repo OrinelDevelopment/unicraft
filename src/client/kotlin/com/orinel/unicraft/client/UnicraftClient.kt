@@ -12,7 +12,7 @@ object UnicraftClient : ClientModInitializer {
         check(NativeBridge.getVersion() == NativeBridge.ABI) { "Rebuild Unicraft with native/build.sh" }
         Keys.register()
         HardwareClient.registerClient()
-        ClientLifecycleEvents.CLIENT_STARTED.register { Settings.load() }
+        ClientLifecycleEvents.CLIENT_STARTED.register { Settings.load(); IsoLibrary.load() }
         ClientTickEvents.END_CLIENT_TICK.register { client ->
             Layouts.sync(client)
             Placement.tick(client)

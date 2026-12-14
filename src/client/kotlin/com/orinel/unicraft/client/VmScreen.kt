@@ -28,12 +28,17 @@ class VmScreen(private val server: BlockPos?) : Screen(text("Virtual machines"))
     private var iso: String? = null
     private var backend = VmBackend.VZ
     private var signature = 0
+    /** ISO library view; `target` is the machine (or the new-machine form, "") an ISO is chosen for. */
+    private var library = false
+    private var target: String? = null
+    private var chosen: String? = null
+    private var page = 0
 
     override fun isPauseScreen() = false
 
     override fun tick() {
-        val now = Vms.list().map { it.name to Vms.state(it.name) }.hashCode()
-        if (now != signature) { signature = now; if (!creating) rebuildWidgets() }
+        val now = listOf(Vms.list().map { it.name to Vms.state(it.name) }, IsoLibrary.entries, IsoLibrary.scanning).hashCode()
+        if (now != signature) { signature = now; if (!creating || library) rebuildWidgets() }
     }
 
     private fun button(x: Int, y: Int, bw: Int, label: String, enabled: Boolean = true, tip: String? = null, action: () -> Unit) {
@@ -51,7 +56,71 @@ class VmScreen(private val server: BlockPos?) : Screen(text("Virtual machines"))
             text(title), text(body), text(yes), text("Cancel")))
     }
 
+    /** Opens the ISO library, optionally to choose media for a machine ("" = the new-machine form). */
+    private fun openLibrary(forTarget: String?) {
+        library = true
+        target = forTarget
+        chosen = null
+        page = 0
+        IsoLibrary.rescan()
+    }
+
+    private fun use(entry: IsoLibrary.Entry) {
+        val t = target
+        IsoLibrary.remember(entry.path)
+        if (t == "") {
+            iso = entry.path
+            // Pick a backend that can boot this architecture.
+            if (entry.arch != IsoArch.UNKNOWN && backend !in entry.arch.backends) entry.arch.backends.firstOrNull()?.let { backend = it }
+            note = "Media: ${entry.name} (${entry.arch.label})"
+        } else if (t != null) {
+            val vm = Vms.load(t) ?: return
+            val machine = VmBackend.of(vm.backend)
+            if (entry.arch != IsoArch.UNKNOWN && machine !in entry.arch.backends) {
+                note = "${entry.name} is ${entry.arch.label}; ${machine.label} cannot boot it here"
+                return
+            }
+            Vms.save(vm.copy(iso = entry.path))
+            note = "Attached ${entry.name}"
+        }
+        library = false
+        target = null
+    }
+
+    private fun libraryView() {
+        val list = IsoLibrary.entries
+        val pageSize = 7
+        list.drop(page * pageSize).take(pageSize).forEachIndexed { i, e ->
+            val mark = if (e.path == chosen) "› " else ""
+            val size = if (e.present) "%.1f GB".format(java.util.Locale.ROOT, e.size / 1e9) else "missing"
+            button(8, 30 + i * 20, w - 16, "$mark${e.name}  ·  ${e.arch.label}  ·  $size  ·  ${e.origin}",
+                tip = e.path + if (e.present) "" else "\nNot reachable right now (drive unplugged or file moved)") { chosen = e.path; note = "" }
+        }
+        val entry = list.firstOrNull { it.path == chosen }
+        val y = h - 48
+        button(8, y, 82, "Add ISO…", tip = "Remember an ISO where it is. Nothing is copied.") {
+            NativeBridge.chooseFile("Add an installation ISO")?.let { IsoLibrary.remember(it); chosen = it }
+        }
+        button(94, y, 82, "Add folder…", tip = "Scan a folder or drive (for example a Ventoy stick) for ISOs") {
+            NativeBridge.chooseDirectory("Choose a folder with ISOs")?.let { IsoLibrary.addFolder(it) }
+        }
+        button(180, y, 60, "Rescan", !IsoLibrary.scanning) { IsoLibrary.rescan() }
+        button(244, y, 52, "<", page > 0) { page-- }
+        button(300, y, 52, ">", (page + 1) * pageSize < list.size) { page++ }
+        val forgettable = entry != null && entry.origin == "Added"
+        button(8, h - 26, 82, "Forget", forgettable, "Remove from the list. The file is not deleted.") {
+            IsoLibrary.forget(entry!!.path); chosen = null
+        }
+        val folder = IsoLibrary.folders.firstOrNull { entry?.origin == "Folder ${java.nio.file.Path.of(it).fileName}" }
+        button(94, h - 26, 82, "Forget folder", folder != null, "Stop scanning this folder. Nothing is deleted.") {
+            IsoLibrary.forget(folder!!); chosen = null
+        }
+        if (target != null) button(180, h - 26, 96, "Use this ISO", entry?.present == true) { use(entry!!) }
+        button(w - 74, h - 26, 66, "Back") { library = false; target = null }
+    }
+
     override fun init() {
+        if (library) { libraryView(); return }
         if (creating) { form(); return }
         val machines = Vms.list()
         if (selected == null || machines.none { it.name == selected }) selected = machines.firstOrNull()?.name
@@ -61,6 +130,7 @@ class VmScreen(private val server: BlockPos?) : Screen(text("Virtual machines"))
             button(8, 30 + i * 20, 140, "$mark${vm.name}  ·  $state") { selected = vm.name; note = "" }
         }
         button(8, h - 26, 96, "+ New machine") { creating = true; iso = null; note = "" }
+        button(108, h - 26, 80, "ISO library") { openLibrary(null) }
         button(w - 74, h - 26, 66, "Done") { onClose() }
         val vm = machines.firstOrNull { it.name == selected } ?: return
         val state = Vms.state(vm.name)
@@ -87,10 +157,8 @@ class VmScreen(private val server: BlockPos?) : Screen(text("Virtual machines"))
                 val panel = Desktop.all.firstOrNull { it.source?.vm == vm.name && it.live }
                 if (panel == null) note = "Show it in the world first" else { onClose(); DesktopMode.enter(panel) }
             })
-        row("Install media…", !on, "Attach an ISO read-only (USB mass storage)", {
-            NativeBridge.chooseFile("Choose installation media for ${vm.name}")?.let {
-                Vms.save(vm.copy(iso = it)); note = "Attached ${it.substringAfterLast('/')}"
-            }
+        row("Install media…", !on, "Choose an ISO from the library. It is attached read-only and never copied.", {
+            openLibrary(vm.name)
         }, "Eject media", !on && vm.iso != null, null, { Vms.save(vm.copy(iso = null)); note = "Media ejected" })
         row("Delete…", !on, "Removes the machine and its disk", {
             confirm("Delete ${vm.name}?", "Its ${vm.diskGb} GB disk and settings are permanently removed. This cannot be undone.", "Delete") {
@@ -130,8 +198,8 @@ class VmScreen(private val server: BlockPos?) : Screen(text("Virtual machines"))
             val options = VmBackend.entries.filter { it.available }
             backend = options[(options.indexOf(backend) + 1).mod(options.size)]
         }
-        button(90, 124, 160, iso?.substringAfterLast('/') ?: "Installation media…", tip = "Installation ISO, attached read-only") {
-            iso = NativeBridge.chooseFile("Choose an ARM64 installation ISO") ?: iso
+        button(90, 124, 160, iso?.substringAfterLast('/') ?: "Installation media…", tip = "Choose from the ISO library; the backend follows the ISO's architecture") {
+            openLibrary("")
         }
         button(8, h - 26, 70, "Back") { creating = false }
         button(w - 104, h - 26, 96, "Create…") {
@@ -152,14 +220,25 @@ class VmScreen(private val server: BlockPos?) : Screen(text("Virtual machines"))
         g.text(font, "VIRTUAL MACHINES", x + 10, y + 11, 0xff63e3cc.toInt())
         if (server != null) g.text(font, "Server ${server.x}, ${server.y}, ${server.z}", x + 120, y + 11, 0xffacbfce.toInt())
         g.fill(x + 8, y + 25, x + w - 8, y + 26, 0xff2a3746.toInt())
-        if (creating) {
+        if (library) {
+            val forWhat = when (target) { null -> ""; "" -> "  ·  for the new machine"; else -> "  ·  for $target" }
+            g.text(font, "ISO library$forWhat", x + 130, y + 11, 0xffacbfce.toInt())
+            if (IsoLibrary.entries.isEmpty()) g.centeredText(font,
+                if (IsoLibrary.scanning) "Scanning…" else "No ISOs yet. Add an ISO or a folder; files stay where they are.",
+                x + w / 2, y + 100, 0xffacbfce.toInt())
+        } else if (creating) {
             g.text(font, "Name", x + 10, y + 39, -1)
             g.text(font, "Backend", x + 10, y + 151, -1)
             g.text(font, "Nothing is downloaded. Choose your own installation media.", x + 10, y + 172, 0xffacbfce.toInt())
         } else if (Vms.list().isEmpty())
             g.centeredText(font, "No machines yet. Create one and choose an ISO.", x + w / 2, y + 100, 0xffacbfce.toInt())
         val vm = selected?.let { Vms.load(it) }
+        val pick = IsoLibrary.entries.firstOrNull { it.path == chosen }
         val status = note.ifEmpty {
+            if (library) return@ifEmpty pick?.let { e ->
+                if (!e.present) "Not reachable: reconnect the drive or forget it"
+                else "Boots with: " + e.arch.backends.joinToString(", ") { it.label }.ifEmpty { "no backend on this Mac" }
+            } ?: "ISOs are used where they are, read-only. Mounted drives are scanned automatically."
             vm?.let { "${VmBackend.of(it.backend).label} · ${it.cpus} cores · ${it.memoryMB / 1024} GB · ${it.diskGb} GB" +
                 (it.iso?.let { iso -> " · ${iso.substringAfterLast('/')}" } ?: "") } ?: ""
         }

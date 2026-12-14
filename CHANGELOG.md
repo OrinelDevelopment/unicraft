@@ -18,6 +18,7 @@
   - Lifecycle: start, shutdown, force stop, restart, pause and suspend.
   - Sparse disks with confirmation; the user picks the media.
   - A QEMU backend (ARM64/HVF, x86_64/TCG) is used when QEMU is installed.
+- **ISO library:** ISOs are referenced where they are and never copied. Added files, added folders and mounted drives are listed with EFI-detected architecture and compatible backends; missing media are flagged.
 - **Usability:**
   - A redesigned manager and a dock with live thumbnails.
   - Keybindings in their own category.
