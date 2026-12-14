@@ -105,4 +105,4 @@ Each machine runs in its own `UnicraftVM` process and stores its data under `~/L
 - [Roadmap](ROADMAP.md) and [Changelog](CHANGELOG.md)
 - [Historical single-window diagnosis](LIVE_CAPTURE.md)
 
-`./tests/run-native.sh` runs the CPU tests. `--live` adds capture, display-exclusion and window-management tests against disposable fixture windows. `tools/textures.py` regenerates the block textures. The project keeps its [CC0 license](LICENSE).
+`./tests/run-native.sh` runs the CPU tests. `--live` adds capture, display-exclusion and window-management tests against disposable fixture windows. `tools/textures.py` regenerates the block textures. Unicraft is released under the [MIT License](LICENSE).

@@ -36,14 +36,18 @@ object Keys {
     fun isControl(event: KeyEvent) = ctrl(control, event)
     fun isRealign(event: KeyEvent) = ctrl(realign, event)
     fun isDesktop(event: KeyEvent) = ctrl(desktop, event)
-    fun isExit(event: KeyEvent) = ctrl(exit, event)
+    fun isExit(event: KeyEvent) = ready && ctrl(exit, event)
     fun isDock(event: KeyEvent) = !event.hasControlDown() && dock.matches(event)
 
     fun label(mapping: KeyMapping, withCtrl: Boolean = true) =
         (if (withCtrl) "Ctrl+" else "") + mapping.translatedKeyMessage.string
 
     /** World-level shortcuts while no screen is open. Returns true when consumed. */
+    /** False off macOS, where the client features (and these bindings) are not set up. */
+    val ready get() = ::exit.isInitialized
+
     fun handle(event: KeyEvent, repeat: Boolean): Boolean {
+        if (!ready) return false
         val mc = Minecraft.getInstance()
         if (mc.gui.screen() != null || mc.level == null || !mc.isWindowActive) return false
         if (repeat) return isControl(event) || isRealign(event) || isDesktop(event) || isDock(event)

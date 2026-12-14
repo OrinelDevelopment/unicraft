@@ -2,6 +2,10 @@
 
 ## 2.0.0 · 14 December 2026
 
+First public release. Unicraft is now MIT licensed, has a proper icon, and ships with Modrinth and CurseForge publishing support.
+
+- Windows and Linux clients load the mod without its macOS features. A key-binding crash on those platforms was fixed.
+
 - **Unified sources** (native ABI 5): windows, whole displays and virtual machines share one frame, texture, render and input pipeline. There are 16 slots with stop reasons and in-place adaptive tuning.
 - **Window manager:**
   - 3D frames with close, minimize and maximize buttons.

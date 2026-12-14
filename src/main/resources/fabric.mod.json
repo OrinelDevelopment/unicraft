@@ -3,15 +3,16 @@
 	"id": "unicraft",
 	"version": "${version}",
 	"name": "Unicraft",
-	"description": "A spatial computing environment: live macOS windows, displays and virtual machines in your world.",
+	"description": "A spatial computing environment for Minecraft on macOS: live windows, whole displays and real virtual machines as panels, monitors and hardware in your world.",
 	"authors": [
-		"Unicraft contributors"
+		"OrinelDevelopment"
 	],
 	"contact": {
-		"homepage": "https://fabricmc.net/",
-		"sources": "https://github.com/FabricMC/fabric-example-mod"
+		"homepage": "https://github.com/OrinelDevelopment/unicraft",
+		"sources": "https://github.com/OrinelDevelopment/unicraft",
+		"issues": "https://github.com/OrinelDevelopment/unicraft/issues"
 	},
-	"license": "CC0-1.0",
+	"license": "MIT",
 	"icon": "assets/unicraft/icon.png",
 	"environment": "*",
 	"entrypoints": {
