@@ -3,7 +3,7 @@ import Foundation
 private let manager = WindowManager.shared
 
 @_cdecl("unicraft_native_version")
-public func version() -> Int32 { 3 }
+public func version() -> Int32 { 4 }
 
 @_cdecl("unicraft_refresh")
 public func refresh() { manager.refresh() }

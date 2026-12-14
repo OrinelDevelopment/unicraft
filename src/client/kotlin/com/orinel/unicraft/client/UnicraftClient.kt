@@ -12,7 +12,7 @@ object UnicraftClient : ClientModInitializer {
     override fun onInitializeClient() {
         if (!System.getProperty("os.name").startsWith("Mac")) return
         NativeBridge.load()
-        check(NativeBridge.getVersion() == 3) { "Rebuild Unicraft with native/build.sh" }
+        check(NativeBridge.getVersion() == 4) { "Rebuild Unicraft with native/build.sh" }
         val manage = KeyMappingHelper.registerKeyMapping(
             KeyMapping("key.unicraft.manage", InputConstants.KEY_U, KeyMapping.Category.MISC)
         )

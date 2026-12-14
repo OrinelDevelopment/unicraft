@@ -1,6 +1,7 @@
 package com.orinel.unicraft.client
 
 import com.mojang.blaze3d.platform.NativeImage
+import com.mojang.renderpearl.api.textures.FilterMode
 import com.mojang.blaze3d.systems.RenderSystem
 import net.minecraft.client.Minecraft
 import net.minecraft.client.renderer.texture.ExternalTextureProvider
@@ -11,6 +12,7 @@ import org.slf4j.LoggerFactory
 // Owned by the render thread. ExternalTextureProvider does not release its handle.
 class WindowTexture(private val slot: Int) {
     val id = Identifier.fromNamespaceAndPath("unicraft", "window_$slot")
+    val material by lazy { PanelMaterial.create(id) }
     private val logger = LoggerFactory.getLogger("unicraft")
     private var image: NativeImage? = null
     private var resources: TextureResources? = null
@@ -50,7 +52,7 @@ class WindowTexture(private val slot: Int) {
         val current = resources
         if (current == null || current.texture().getWidth(0) != width || current.texture().getHeight(0) != height) {
             // from2dImage already uploads the first frame.
-            val next = TextureResources.from2dImage({ "Unicraft Window" }, pixels)
+            val next = TextureResources.from2dImage({ "Unicraft Window" }, pixels, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR))
             Minecraft.getInstance().textureManager.registerProvider(id, ExternalTextureProvider(next))
             resources = next
             current?.close()

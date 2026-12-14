@@ -1,7 +1,6 @@
 package com.orinel.unicraft.client
 
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext
-import net.minecraft.client.renderer.rendertype.RenderTypes
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.math.Axis
 import net.minecraft.client.renderer.state.level.CameraRenderState
@@ -37,13 +36,14 @@ object WindowRenderer {
             stack.translate(panel.x - camera.x, panel.y - camera.y, panel.z - camera.z)
             stack.rotate(Axis.YP.rotationDegrees(panel.yaw))
             stack.rotate(Axis.XP.rotationDegrees(panel.pitch))
+            val focus = if (controlling?.panel === panel) -1 else 0xff000000.toInt()
             context.submitNodeCollector().submitCustomGeometry(
-                stack, RenderTypes.entityTranslucent(panel.texture.id, false)
+                stack, panel.texture.material
             ) { pose, buffer ->
-                vertex(pose, buffer, -half, -h, 0f, 1f)
-                vertex(pose, buffer, half, -h, 1f, 1f)
-                vertex(pose, buffer, half, h, 1f, 0f)
-                vertex(pose, buffer, -half, h, 0f, 0f)
+                vertex(pose, buffer, focus, -half, -h, 0f, 1f)
+                vertex(pose, buffer, focus, half, -h, 1f, 1f)
+                vertex(pose, buffer, focus, half, h, 1f, 0f)
+                vertex(pose, buffer, focus, -half, h, 0f, 0f)
             }
             stack.popPose()
         }
@@ -52,16 +52,14 @@ object WindowRenderer {
     private fun vertex(
         pose: PoseStack.Pose,
         buffer: VertexConsumer,
+        focus: Int,
         x: Float,
         y: Float,
         u: Float,
         v: Float
     ) {
         buffer.addVertex(pose, x, y, 0f)
-            .setColor(-1)
+            .setColor(focus)
             .setUv(u, v)
-            .setOverlay(655360)
-            .setLight(15728880)
-            .setNormal(pose, 0f, 0f, 1f)
     }
 }

@@ -49,5 +49,5 @@ pixel[3] = 128
 CVPixelBufferUnlockBaseAddress(transparent, [])
 fb.update(transparent)
 precondition(copyPixels(fb, p, 2, 1) == 1)
-precondition(bytes[0] == 128 && bytes[1] == 64 && bytes[2] == 32 && bytes[3] == 128)
+precondition(bytes[0] == 64 && bytes[1] == 32 && bytes[2] == 16 && bytes[3] == 128)
 print("alpha passed")

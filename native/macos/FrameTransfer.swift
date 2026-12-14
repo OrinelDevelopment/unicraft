@@ -56,7 +56,6 @@ func copyPixels(_ frames: FrameBuffer,
         vImage_Flags(kvImageNoFlags)
     )
 
-    guard result == 0 else { return -2 }
-    // ScreenCaptureKit supplies premultiplied BGRA. Minecraft blends straight RGBA.
-    return vImageUnpremultiplyData_RGBA8888(&dst, &dst, vImage_Flags(kvImageNoFlags)) == 0 ? 1 : -2
+    // Keep premultiplied alpha through GPU filtering. The window shader converts to straight alpha.
+    return result == 0 ? 1 : -2
 }
