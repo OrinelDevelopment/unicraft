@@ -3,7 +3,8 @@ package com.orinel.unicraft.client
 import com.google.gson.Gson
 
 data class Source(val id: Int, val pid: Int, val app: String, val title: String, val width: Int, val height: Int) {
-    val label get() = if (title.isBlank()) "$app #$id" else "$app  /  $title"
+    val label get() = (if (title.isBlank()) "$app #$id" else "$app  /  $title")
+        .filterNot { it.isISOControl() || it == '§' || it.category == CharCategory.FORMAT }.take(160)
 }
 
 class Panel(val slot: Int) {
@@ -30,6 +31,20 @@ class Panel(val slot: Int) {
         pitch = -player.xRot
     }
 
+    fun placeNew(player: net.minecraft.client.player.LocalPlayer) {
+        place(player)
+        val centerX = x
+        val centerZ = z
+        val angle = Math.toRadians(yaw.toDouble())
+        for (offset in listOf(0, 1, -1, 2, -2, 3)) {
+            x = centerX + kotlin.math.cos(angle) * offset * 2.15
+            z = centerZ - kotlin.math.sin(angle) * offset * 2.15
+            if (Desktop.panels.none {
+                kotlin.math.abs(it.x-x) < 0.1 && kotlin.math.abs(it.y-y) < 0.1 && kotlin.math.abs(it.z-z) < 0.1
+            }) break
+        }
+    }
+
     fun attach(next: Source): Boolean {
         if (NativeBridge.open(slot, next.id, next.pid, limit, fps) != 1) return false
         texture.close()
@@ -53,6 +68,7 @@ object Desktop {
     fun clear() {
         panels.forEach { it.detach() }
         panels.clear()
+        WindowRenderer.clear()
         NativeBridge.stop()
     }
 }

@@ -2,6 +2,7 @@ package com.orinel.unicraft.client
 
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.Button
+import net.minecraft.client.gui.components.Tooltip
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.ConfirmScreen
 import net.minecraft.network.chat.Component
@@ -23,10 +24,13 @@ class DeskScreen(private var selected: Panel? = null) : Screen(text("Unicraft"))
 
     override fun isPauseScreen() = false
 
-    private fun button(x: Int, y: Int, w: Int, label: String, enabled: Boolean = true, action: () -> Unit) {
-        val caption = font.plainSubstrByWidth(label,w-9)
+    private fun button(x: Int, y: Int, w: Int, label: String, enabled: Boolean = true, h: Int = 20, action: () -> Unit) {
+        val caption = if (font.width(label) <= w-9) label else font.plainSubstrByWidth(label,w-18) + "…"
         addRenderableWidget(Button.builder(text(caption)) { action() }
-            .bounds(ox+x, oy+y, w, if (view == View.DESK && x == 8 && y < 153) 18 else 20).build()).active = enabled
+            .bounds(ox+x, oy+y, w, h).build()).apply {
+                active = enabled
+                if (caption != label) setTooltip(Tooltip.create(text(label)))
+            }
     }
 
     private fun show(next: View) {
@@ -40,6 +44,12 @@ class DeskScreen(private var selected: Panel? = null) : Screen(text("Unicraft"))
             NativeBridge.refresh()
         }
         rebuildWidgets()
+    }
+
+    override fun onClose() {
+        if (view != View.DESK && minecraft.level != null && selected?.let { it in panels } != false)
+            show(View.DESK)
+        else super.onClose()
     }
 
     override fun tick() {
@@ -75,8 +85,9 @@ class DeskScreen(private var selected: Panel? = null) : Screen(text("Unicraft"))
         if (selected == null) selected = panels.firstOrNull()
         panels.forEachIndexed { index, p ->
             val prefix = if (selected === p) "> " else ""
-            button(8,36+index*19,154,"$prefix${index+1}   ${p.source?.label ?: "Saved position"}") {
+            button(8,36+index*19,154,"$prefix${index+1}   ${p.source?.label ?: "Saved position"}", h = 18) {
                 selected = p
+                note = ""
                 rebuildWidgets()
             }
         }
@@ -106,21 +117,23 @@ class DeskScreen(private var selected: Panel? = null) : Screen(text("Unicraft"))
             note = "Waiting for a frame"
             return
         }
-        minecraft.gui.setScreen(ConfirmScreen({ yes ->
+        val consent = ConfirmScreen({ yes ->
             if (yes && p in panels && p.source === source) minecraft.gui.setScreen(InteractionScreen(p))
             else minecraft.gui.setScreen(DeskScreen(p))
         }, text("Allow input for this session?"),
             text("Clicks and typed text will go to ${source.label.take(90)} (#${source.id}). " +
                 "Requires macOS Accessibility access. Esc or leaving the game window ends control."),
-            text("Allow once"), text("Cancel")))
+            text("Allow once"), text("Cancel"))
+        minecraft.gui.setScreen(consent)
+        consent.setDelay(10)
     }
 
     private fun picker() {
         val list = rows.orEmpty()
         list.drop(page*6).take(6).forEachIndexed { i, source ->
-            button(8,38+i*23,284,"${source.width} × ${source.height}    ${source.label}") {
+            button(8,38+i*23,284,"#${source.id}    ${source.width} × ${source.height}    ${source.label}") {
                 val p = selected ?: Panel((0..5).first { slot -> panels.none { it.slot == slot } })
-                    .apply { place(minecraft.player ?: return@button) }
+                    .apply { placeNew(minecraft.player ?: return@button) }
                 if (!p.attach(source)) { note = "Window unavailable. Refresh to try again."; return@button }
                 if (p !in panels) panels.add(p)
                 selected = p

@@ -14,6 +14,8 @@ object WindowRenderer {
     var camera: CameraRenderState? = null
         private set
 
+    fun clear() { camera = null }
+
     fun render(context: LevelSubmitContext) {
         val state = context.levelState().cameraRenderState
         camera = state

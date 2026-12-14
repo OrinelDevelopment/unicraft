@@ -39,3 +39,15 @@ precondition(copyPixels(fb, p, 5, 3) == 0)
 fb.update(pixelBuffer(5, 3, kCVPixelFormatType_32ARGB))
 precondition(copyPixels(fb, p, 5, 3) == -2)
 print("passed")
+let transparent = pixelBuffer(2, 1)
+CVPixelBufferLockBaseAddress(transparent, [])
+let pixel = CVPixelBufferGetBaseAddress(transparent)!.assumingMemoryBound(to: UInt8.self)
+pixel[0] = 16
+pixel[1] = 32
+pixel[2] = 64
+pixel[3] = 128
+CVPixelBufferUnlockBaseAddress(transparent, [])
+fb.update(transparent)
+precondition(copyPixels(fb, p, 2, 1) == 1)
+precondition(bytes[0] == 128 && bytes[1] == 64 && bytes[2] == 32 && bytes[3] == 128)
+print("alpha passed")

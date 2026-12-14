@@ -6,7 +6,7 @@ import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
 import org.joml.Vector3f
 import java.util.Locale
-import kotlin.math.tan
+import kotlin.math.abs
 
 // Move in the camera plane at the panel's depth. All changes remain local until Enter.
 class ArrangeScreen(private val panel: Panel) : Screen(text("Arrange panel")) {
@@ -51,7 +51,7 @@ class ArrangeScreen(private val panel: Panel) : Screen(text("Arrange panel")) {
             val state = WindowRenderer.camera ?: return true
             val offset = Vector3f((panel.x-state.pos.x).toFloat(),(panel.y-state.pos.y).toFloat(),
                 (panel.z-state.pos.z).toFloat()).rotate(state.orientation.conjugate(org.joml.Quaternionf()))
-            val scale = 2 * maxOf(0.25f,-offset.z) * tan(Math.toRadians(state.hudFov.toDouble()/2)) / height
+            val scale = 2 * maxOf(0.25f,-offset.z) * 1.0 / (abs(state.projectionMatrix.m11()).coerceAtLeast(0.01f) * height)
             move(dx*scale,-dy*scale,0.0)
         }
         return true

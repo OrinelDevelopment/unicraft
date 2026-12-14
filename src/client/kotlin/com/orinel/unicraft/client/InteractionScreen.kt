@@ -66,7 +66,7 @@ class InteractionScreen(internal val panel: Panel) : Screen(text("Window control
     }
 
     override fun charTyped(event: CharacterEvent): Boolean {
-        if (event.isAllowedChatCharacter) send(3,event.codepoint())
+        if (event.codepoint() >= 32 && !Character.isISOControl(event.codepoint())) send(3,event.codepoint())
         return true
     }
 

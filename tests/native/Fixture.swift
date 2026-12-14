@@ -19,7 +19,7 @@ final class Surface: NSView {
     fflush(stdout)
   }
   override func draw(_ dirty: NSRect) {
-    (count % 2 == 0 ? NSColor.systemTeal : NSColor.systemIndigo).setFill()
+    (count % 5 < 3 ? NSColor.systemTeal : NSColor.systemIndigo).setFill()
     bounds.fill()
     ("\(window!.title)   \(count)" as NSString).draw(
       at: NSPoint(x: 20, y: 60),
@@ -39,7 +39,9 @@ w.makeKeyAndOrderFront(nil)
 w.makeFirstResponder(surface)
 print(w.windowNumber)
 fflush(stdout)
-Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { _ in
+Timer.scheduledTimer(
+  withTimeInterval: CommandLine.arguments.contains("fast") ? 0.025 : 0.5, repeats: true
+) { _ in
   surface.count += 1
   surface.needsDisplay = true
   if CommandLine.arguments.contains("resize") && surface.count % 6 == 0 {
