@@ -27,6 +27,9 @@
   - Transient Accessibility failures no longer end control sessions.
   - Control sessions log why they ended.
   - Orphaned QEMU processes are reaped.
+  - QEMU key events are paced, so fast typing no longer drops keys.
+  - The helper ignores SIGPIPE, so a guest `poweroff` reports as a clean stop.
+  - x86 guests boot their ISO from an AHCI CD-ROM.
   - Closing Minecraft shuts guests down gracefully, then forces them after 20 s.
 
 ## 1.2.0 · 14 December 2026

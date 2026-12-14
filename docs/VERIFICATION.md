@@ -55,8 +55,13 @@ Before any desktop-mode click, the driver asks a native tool which window is top
 | | Pause, resume, force stop; helper crash detected; orphaned QEMU reaped | ✔ | final-vm7 |
 | | Client exit: helper requests shutdown and is gone within about 22 s | ✔ | final-vm7 |
 | | Apple Virtualization: entitlement, start, pause, resume, force stop | ✔ | final-vm7 (Windows 11 ARM ISO attached read-only; the guest showed no output) |
-| | **Full guest operating system boot** | – | no Linux or other bootable ARM64 OS media is on the test Mac, and none was downloaded |
-| | Suspend to disk, ACPI shutdown of a real OS, guest networking, x86_64 QEMU guest | – | implemented; needs a guest OS |
+| | **Full guest OS boot (QEMU x86_64):** Alpine Linux 3.25 extended ISO from the user's Ventoy stick, read-only, booted to login in about 45 s | ✔ | [vm-alpine-boot.png](verification/2.0.0/vm-alpine-boot.png), vm-alpine-os5 |
+| | Login and shell commands typed through Ctrl+I control (`root`, then a command line using `;`, `\|`, `>` and `-`) | ✔ | [vm-alpine-guest.png](verification/2.0.0/vm-alpine-guest.png) |
+| | Guest networking: DHCP lease 10.0.2.15 from the NAT gateway, ping 2/2 | ✔ | vm-alpine-guest.png |
+| | Guest-initiated `poweroff`: VM reported `stopped`, helper exited 0 | ✔ | vm-alpine-os5 |
+| | Live OS console readable on a panel in the world | ✔ | [vm-alpine-in-world.png](verification/2.0.0/vm-alpine-in-world.png) |
+| | Full OS boot under Apple Virtualization | – | all media on hand is x86_64, and Virtualization.framework boots only ARM64 guests on Apple silicon |
+| | Suspend to disk | – | implemented; needs an ARM64 guest under Apple Virtualization |
 | Performance | Adaptive capture resolution and rate (1280 px texture for a 2940 px display at range) | ✔ | window-desktop-r2 |
 | | World-change cleanup closes every slot | ✔ | final-r7 (`still open 0`) |
 
@@ -65,7 +70,11 @@ Before any desktop-mode click, the driver asks a native tool which window is top
 - Intel execution, other macOS versions, multiplayer servers with several Unicraft clients, six or more simultaneous streams under load, non-US keyboard layouts and third-party app compatibility were not tested.
 - Display hot-plug and resolution changes were not physically exercised.
 - Text entry into VMs uses a US layout table.
-- A full guest operating system boot under either backend still needs user-provided media.
+- A full OS boot under Apple Virtualization still needs ARM64 media. The QEMU x86_64 path booted Alpine Linux.
+- Fixed during the OS test:
+  - QEMU's HID keyboard queue (16 events) dropped key-ups during fast typing, so the helper now paces key events.
+  - SIGPIPE from the closed QMP socket hid clean guest shutdowns.
+- A control session ended once when Minecraft lost focus during a screenshot. That is the intended behavior.
 
 ## 1.2.0 · 14 December 2026
 

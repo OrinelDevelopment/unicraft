@@ -1,0 +1,16 @@
+[19:27:08] [Render thread/INFO] (unicraft) Started VM Alpine Test (pid 14141)
+[19:27:08] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY create null start null
+[19:27:08] [unicraft-vm-Alpine Test/INFO] (unicraft) VM Alpine Test: running qemu x86_64
+[19:27:11] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY attach true
+[19:28:01] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY panel live true state running
+[19:28:20] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY screenshot guest
+[19:28:26] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY after poweroff state running running true
+[19:28:27] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY after poweroff state running running true
+[19:28:28] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY after poweroff state running running true
+[19:28:29] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY after poweroff state running running true
+[19:28:30] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY after poweroff state running running true
+[19:28:30] [unicraft-vm-Alpine Test/INFO] (unicraft) VM Alpine Test: stopped qemu exited (0)
+[19:28:30] [Render thread/INFO] (unicraft) VM Alpine Test exited: stopped
+[19:28:31] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY after poweroff state stopped running false
+[19:28:31] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY delete true
+[19:28:31] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY done

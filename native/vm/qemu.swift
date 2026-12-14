@@ -48,7 +48,14 @@ final class QemuHost {
       args += ["-machine", "q35", "-accel", "tcg", "-vga", "std"]
     }
     if let disk = config.disk { args += ["-drive", "file=\(disk),format=raw,if=virtio"] }
-    if let iso = config.iso { args += ["-drive", "file=\(iso),media=cdrom,readonly=on,if=none,id=cd", "-device", "usb-storage,drive=cd"] }
+    if let iso = config.iso {
+      if arch == "aarch64" {
+        args += ["-drive", "file=\(iso),media=cdrom,readonly=on,if=none,id=cd", "-device", "usb-storage,drive=cd"]
+      } else {
+        // SeaBIOS boots most reliably from an AHCI CD-ROM; try it before the disk.
+        args += ["-drive", "file=\(iso),media=cdrom,readonly=on", "-boot", "order=dc"]
+      }
+    }
     let p = Process()
     p.executableURL = URL(fileURLWithPath: exe)
     p.arguments = args
@@ -198,7 +205,14 @@ final class QemuHost {
       func key(_ name: String, _ down: Bool) -> [String: Any] {
         ["type": "key", "data": ["down": down, "key": ["type": "qcode", "data": name]]]
       }
-      send(mods.map { key($0, true) } + [key(qcode, true), key(qcode, false)] + mods.reversed().map { key($0, false) })
+      // QEMU's HID keyboard queue holds 16 events; bursts drop key-ups (stuck keys). Pace them.
+      let events = mods.map { key($0, true) } + [key(qcode, true), key(qcode, false)] + mods.reversed().map { key($0, false) }
+      qmpQueue.async {
+        for event in events {
+          self.request(["execute": "input-send-event", "arguments": ["events": [event]]])
+          usleep(12_000)
+        }
+      }
     default: break
     }
   }

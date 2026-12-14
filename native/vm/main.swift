@@ -412,6 +412,9 @@ final class Host: NSObject, VZVirtualMachineDelegate, NSWindowDelegate {
   }
 }
 
+// A closed QMP socket or stdout pipe must surface as an error, not kill the helper
+// before it can report a clean guest shutdown.
+signal(SIGPIPE, SIG_IGN)
 let app = NSApplication.shared
 app.setActivationPolicy(.accessory)
 let host = Host()
