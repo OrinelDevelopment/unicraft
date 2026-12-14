@@ -26,7 +26,7 @@ class DeskScreen(private var selected: Panel? = null) : Screen(text("Unicraft"))
     private fun button(x: Int, y: Int, w: Int, label: String, enabled: Boolean = true, action: () -> Unit) {
         val caption = font.plainSubstrByWidth(label,w-9)
         addRenderableWidget(Button.builder(text(caption)) { action() }
-            .bounds(ox+x, oy+y, w, 20).build()).active = enabled
+            .bounds(ox+x, oy+y, w, if (view == View.DESK && x == 8 && y < 153) 18 else 20).build()).active = enabled
     }
 
     private fun show(next: View) {
@@ -75,7 +75,7 @@ class DeskScreen(private var selected: Panel? = null) : Screen(text("Unicraft"))
         if (selected == null) selected = panels.firstOrNull()
         panels.forEachIndexed { index, p ->
             val prefix = if (selected === p) "> " else ""
-            button(8,38+index*23,154,"$prefix${index+1}   ${p.source?.label ?: "Saved position"}") {
+            button(8,36+index*19,154,"$prefix${index+1}   ${p.source?.label ?: "Saved position"}") {
                 selected = p
                 rebuildWidgets()
             }
@@ -90,6 +90,7 @@ class DeskScreen(private var selected: Panel? = null) : Screen(text("Unicraft"))
         button(172,84,120,"Capture quality") { show(View.CAPTURE) }
         button(172,107,120,"Interact",p.source != null) { interact(p) }
         button(172,130,120,"Disconnect",p.source != null) { p.detach(); rebuildWidgets() }
+        button(8,153,154,"Arrange in world",p.source != null) { minecraft.gui.setScreen(ArrangeScreen(p)) }
         button(172,153,120,"Remove panel") {
             p.detach()
             panels.remove(p)

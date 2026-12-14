@@ -68,7 +68,7 @@ object Layouts {
             Files.createDirectories(path.parent)
             val tmp = Files.createTempFile(path.parent, "layout-", ".tmp")
             try {
-                val data = Desktop.panels.map { Layout(it.x,it.y,it.z,it.yaw,it.pitch,it.width,it.limit,it.fps) }
+                val data = Desktop.panels.map(Panel::layout)
                 Files.writeString(tmp, Desktop.json.toJson(data))
                 Files.move(tmp,path,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING)
             } finally { Files.deleteIfExists(tmp) }

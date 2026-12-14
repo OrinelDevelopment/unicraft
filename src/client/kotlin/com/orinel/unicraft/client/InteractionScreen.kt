@@ -7,7 +7,7 @@ import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
 import kotlin.math.min
 
-class InteractionScreen(private val panel: Panel) : Screen(text("Window control")) {
+class InteractionScreen(internal val panel: Panel) : Screen(text("Window control")) {
     private val source = panel.source
     private var result = 0
     private var left = 0

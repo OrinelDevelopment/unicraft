@@ -19,6 +19,8 @@ class Panel(val slot: Int) {
     var source: Source? = null
         private set
 
+    fun layout() = Layout(x,y,z,yaw,pitch,width,limit,fps)
+
     fun place(player: net.minecraft.client.player.LocalPlayer) {
         val center = player.eyePosition.add(player.lookAngle.scale(3.0))
         x = center.x

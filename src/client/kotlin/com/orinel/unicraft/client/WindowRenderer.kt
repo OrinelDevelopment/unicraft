@@ -4,15 +4,31 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext
 import net.minecraft.client.renderer.rendertype.RenderTypes
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.math.Axis
+import net.minecraft.client.renderer.state.level.CameraRenderState
+import net.minecraft.world.phys.AABB
+import net.minecraft.client.Minecraft
 import com.mojang.blaze3d.vertex.VertexConsumer
 
 object WindowRenderer {
 
+    var camera: CameraRenderState? = null
+        private set
+
     fun render(context: LevelSubmitContext) {
-        val camera = context.levelState().cameraRenderState.pos
+        val state = context.levelState().cameraRenderState
+        camera = state
+        val camera = state.pos
+        val controlling = Minecraft.getInstance().gui.screen() as? InteractionScreen
         val stack = context.poseStack()
         for (panel in Desktop.panels) {
-            if (panel.source == null || NativeBridge.status(panel.slot) != 1 || !panel.texture.update()) continue
+            if (panel.source == null || NativeBridge.status(panel.slot) != 1) continue
+            val radius = panel.width * 0.5 * kotlin.math.hypot(1.0,1.0/panel.texture.aspect)
+            val visible = state.cullFrustum.isVisible(AABB(
+                panel.x-radius,panel.y-radius,panel.z-radius,
+                panel.x+radius,panel.y+radius,panel.z+radius
+            ))
+            if (!visible && panel.texture.ready && controlling?.panel !== panel) continue
+            if (!panel.texture.update() || !visible) continue
             val half = panel.width / 2
             val h = half / panel.texture.aspect
             stack.pushPose()
