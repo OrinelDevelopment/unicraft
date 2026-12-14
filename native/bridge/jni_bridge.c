@@ -1,53 +1,33 @@
 #include <jni.h>
+#include <stdlib.h>
+#include <string.h>
 #include "unicraft.h"
 
-JNIEXPORT jint JNICALL
-Java_com_orinel_unicraft_client_NativeBridge_initialize(
-    JNIEnv *env, jobject self
-    ){
-        return unicraft_native_init();
-        }
+#define BRIDGE(name) Java_com_orinel_unicraft_client_NativeBridge_##name
+#define RECEIVER JNIEnv *env, jobject self
 
-    JNIEXPORT jint JNICALL
-    Java_com_orinel_unicraft_client_NativeBridge_getVersion(
-        JNIEnv *env, jobject self
-        ) {
-            return unicraft_native_version();
-            }
-
-JNIEXPORT jint JNICALL
-Java_com_orinel_unicraft_client_NativeBridge_copyFrame(
-    JNIEnv *env,
-    jobject self,
-    jobject buffer,
-    jint width,
-    jint height
-) {
-    if (!buffer || width <= 0 || height <= 0)
-        return -2;
-
-    void *ptr = (*env)->GetDirectBufferAddress(
-        env, buffer
-    );
-
-    jlong capacity = (*env)->GetDirectBufferCapacity(
-        env, buffer
-    );
-
-    if (!ptr || capacity / 4 / width < height)
-        return -2;
-
-    return unicraft_copy_frame(
-        ptr, width, height
-    );
+JNIEXPORT jint JNICALL BRIDGE(getVersion)(RECEIVER) { return unicraft_native_version(); }
+JNIEXPORT void JNICALL BRIDGE(stop)(RECEIVER) { unicraft_native_stop(); }
+JNIEXPORT void JNICALL BRIDGE(refresh)(RECEIVER) { unicraft_refresh(); }
+JNIEXPORT jbyteArray JNICALL BRIDGE(listSources)(RECEIVER) {
+    char *json = unicraft_list();
+    if (!json) return NULL;
+    jsize n = (jsize)strlen(json);
+    jbyteArray data = (*env)->NewByteArray(env, n);
+    if (data) (*env)->SetByteArrayRegion(env, data, 0, n, (const jbyte *)json);
+    free(json);
+    return data;
 }
-
-JNIEXPORT jlong JNICALL
-Java_com_orinel_unicraft_client_NativeBridge_frameSize(JNIEnv *env, jobject self) {
-    return unicraft_frame_size();
+JNIEXPORT jint JNICALL BRIDGE(open)(RECEIVER, jint slot, jint id, jint pid, jint limit, jint fps) {
+    return unicraft_open(slot, id, pid, limit, fps);
 }
-
-JNIEXPORT void JNICALL
-Java_com_orinel_unicraft_client_NativeBridge_stop(JNIEnv *env, jobject self) {
-    unicraft_native_stop();
+JNIEXPORT void JNICALL BRIDGE(close)(RECEIVER, jint slot) { unicraft_close(slot); }
+JNIEXPORT jint JNICALL BRIDGE(status)(RECEIVER, jint slot) { return unicraft_status(slot); }
+JNIEXPORT jlong JNICALL BRIDGE(frameSize)(RECEIVER, jint slot) { return unicraft_frame_size(slot); }
+JNIEXPORT jint JNICALL BRIDGE(copyFrame)(RECEIVER, jint slot, jobject buffer, jint w, jint h) {
+    if (!buffer || w <= 0 || h <= 0) return -2;
+    void *ptr = (*env)->GetDirectBufferAddress(env, buffer);
+    jlong capacity = (*env)->GetDirectBufferCapacity(env, buffer);
+    if (!ptr || capacity / 4 / w < h) return -2;
+    return unicraft_copy_frame(slot, ptr, w, h);
 }

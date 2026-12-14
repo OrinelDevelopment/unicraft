@@ -8,13 +8,10 @@ object UnicraftClient : ClientModInitializer {
     override fun onInitializeClient() {
         if (!System.getProperty("os.name").startsWith("Mac")) return
         NativeBridge.load()
-        check(NativeBridge.getVersion() == 2) { "Rebuild Unicraft with native/build.sh" }
-        // ScreenCaptureKit requires an initialized macOS window server connection.
-        ClientLifecycleEvents.CLIENT_STARTED.register { check(NativeBridge.initialize() == 0) }
+        check(NativeBridge.getVersion() == 3) { "Rebuild Unicraft with native/build.sh" }
         LevelRenderEvents.COLLECT_SUBMITS.register { WindowRenderer.render(it) }
         ClientLifecycleEvents.CLIENT_STOPPING.register {
-            NativeBridge.stop()
-            WindowTexture.close()
+            Desktop.clear()
         }
     }
 }

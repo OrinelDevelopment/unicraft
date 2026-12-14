@@ -1,0 +1,45 @@
+package com.orinel.unicraft.client
+
+import com.google.gson.Gson
+
+data class Source(val id: Int, val pid: Int, val app: String, val title: String, val width: Int, val height: Int) {
+    val label get() = if (title.isBlank()) "$app #$id" else "$app  /  $title"
+}
+
+class Panel(val slot: Int) {
+    var x = 0.0
+    var y = 100.0
+    var z = 0.0
+    var yaw = 0f
+    var pitch = 0f
+    var width = 2f
+    var limit = 1280
+    var fps = 30
+    val texture = WindowTexture(slot)
+    var source: Source? = null
+        private set
+
+    fun attach(next: Source): Boolean {
+        if (NativeBridge.open(slot, next.id, next.pid, limit, fps) != 1) return false
+        texture.close()
+        source = next
+        return true
+    }
+
+    fun detach() {
+        NativeBridge.close(slot)
+        texture.close()
+        source = null
+    }
+}
+
+object Desktop {
+    val panels = mutableListOf<Panel>()
+    val json = Gson()
+
+    fun clear() {
+        panels.forEach { it.detach() }
+        panels.clear()
+        NativeBridge.stop()
+    }
+}

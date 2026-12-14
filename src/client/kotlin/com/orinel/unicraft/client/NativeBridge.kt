@@ -17,11 +17,15 @@ object NativeBridge {
         }
     }
 
-    external fun initialize(): Int
+    external fun refresh()
+    external fun listSources(): ByteArray?
+    external fun open(slot: Int, id: Int, pid: Int, limit: Int, fps: Int): Int
+    external fun status(slot: Int): Int
+    external fun close(slot: Int)
     external fun getVersion(): Int
     external fun stop()
 
     // High 32 bits = width, low 32 bits = height. Zero means no pending frame.
-    external fun frameSize(): Long
-    external fun copyFrame(buffer: ByteBuffer, width: Int, height: Int): Int
+    external fun frameSize(slot: Int): Long
+    external fun copyFrame(slot: Int, buffer: ByteBuffer, width: Int, height: Int): Int
 }

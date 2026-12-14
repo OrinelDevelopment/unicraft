@@ -2,13 +2,7 @@ import Foundation
 import CoreVideo
 import Accelerate
 
-@_cdecl("unicraft_frame_size")
-public func unicraftFrameSize() -> Int64 {
-    FrameBuffer.shared.size()
-}
-
-@_cdecl("unicraft_copy_frame")
-public func unicraftCopyFrame(
+func copyPixels(_ frames: FrameBuffer,
     _ destination: UnsafeMutableRawPointer?,
     _ width: Int32,
     _ height: Int32
@@ -17,7 +11,7 @@ public func unicraftCopyFrame(
     guard let destination, width > 0, height > 0 else { return -2 }
     let w = Int(width)
     let h = Int(height)
-    guard let buffer = FrameBuffer.shared.take(width: w, height: h) else { return 0 }
+    guard let buffer = frames.take(width: w, height: h) else { return 0 }
     guard CVPixelBufferGetPixelFormatType(buffer) == kCVPixelFormatType_32BGRA,
           CVPixelBufferGetBytesPerRow(buffer) >= w * 4 else { return -2 }
 
@@ -62,5 +56,7 @@ public func unicraftCopyFrame(
         vImage_Flags(kvImageNoFlags)
     )
 
-    return result == 0 ? 1 : -2
+    guard result == 0 else { return -2 }
+    // ScreenCaptureKit supplies premultiplied BGRA. Minecraft blends straight RGBA.
+    return vImageUnpremultiplyData_RGBA8888(&dst, &dst, vImage_Flags(kvImageNoFlags)) == 0 ? 1 : -2
 }

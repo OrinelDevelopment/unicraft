@@ -2,7 +2,6 @@ import Foundation
 import CoreVideo
 
 final class FrameBuffer: @unchecked Sendable {
-    static let shared = FrameBuffer()
     private let lock = NSLock()
     private var latest: CVPixelBuffer?
 

@@ -1,112 +1,139 @@
-import Foundation
-import ScreenCaptureKit
 import CoreMedia
 import CoreVideo
+import Foundation
+import ScreenCaptureKit
 
-// One capture session per client. Serialize publication and shutdown, including
-// callbacks already queued when the client exits.
 final class WindowStream: NSObject, SCStreamOutput, SCStreamDelegate, @unchecked Sendable {
-    static let shared = WindowStream()
+  let frames = FrameBuffer()
+  let window: SCWindow
+  let pid: Int32
+  private let limit: Int
+  private let fps: Int32
+  private let lock = NSLock()
+  private var stream: SCStream?
+  private var ended = false
+  private var state: Int32 = 0
+  var status: Int32 { lock.withLock { state } }
 
-    private let queue = DispatchQueue(label: "unicraft.capture")
-    private let lock = NSLock()
-    private var stream: SCStream?
-    private var stopped = false
+  init(_ window: SCWindow, limit: Int, fps: Int32) {
+    self.window = window
+    self.pid = window.owningApplication!.processID
+    self.limit = limit
+    self.fps = fps
+  }
 
-    private func findWindow() async throws -> SCWindow? {
-        let content = try await SCShareableContent.excludingDesktopWindows(
-            true, onScreenWindowsOnly: true
-        )
-        let requested = ProcessInfo.processInfo.environment["UNICRAFT_TERMINAL_ID"]
-        let candidates = content.windows.filter {
-            $0.owningApplication?.bundleIdentifier == "com.apple.Terminal" &&
-            $0.isOnScreen && $0.windowLayer == 0 && !$0.frame.isEmpty
-        }
-        return candidates.first {
-            if let requested { return String($0.windowID) == requested }
-            return $0.title?.isEmpty == false
-        }
+  func bounds() -> CGRect? {
+    guard
+      let entries = CGWindowListCopyWindowInfo(.optionIncludingWindow, window.windowID)
+        as? [[String: Any]], let info = entries.first,
+      info[kCGWindowOwnerPID as String] as? Int32 == pid,
+      let raw = info[kCGWindowBounds as String] as? NSDictionary,
+      let rect = CGRect(dictionaryRepresentation: raw), !rect.isEmpty
+    else { return nil }
+    return rect
+  }
+
+  private func configuration(_ size: CGSize, scale: CGFloat) -> SCStreamConfiguration {
+    let factor = min(scale, CGFloat(limit) / max(size.width, size.height))
+    let config = SCStreamConfiguration()
+    config.width = max(1, Int((size.width * factor).rounded()))
+    config.height = max(1, Int((size.height * factor).rounded()))
+    config.pixelFormat = kCVPixelFormatType_32BGRA
+    config.minimumFrameInterval = CMTime(value: 1, timescale: fps)
+    config.showsCursor = false
+    config.queueDepth = 3
+    config.backgroundColor = .clear
+    if #available(macOS 14, *) {
+      config.ignoreShadowsSingleWindow = true
+      config.shouldBeOpaque = false
     }
+    return config
+  }
 
-    func start() async throws {
-        var window = try await findWindow()
-        if window == nil {
-            NSLog("[Unicraft] Waiting up to 30 seconds for a visible Terminal window")
-            for _ in 0..<15 {
-                try await Task.sleep(for: .seconds(2))
-                if lock.withLock({ stopped }) { return }
-                window = try await findWindow()
-                if window != nil { break }
-            }
-        }
-        guard let window else {
-            NSLog("[Unicraft] No matching visible Terminal window. Capture inactive.")
-            return
-        }
-
-        let filter = SCContentFilter(desktopIndependentWindow: window)
-        let scale: CGFloat
-        if #available(macOS 14.0, *) {
-            scale = CGFloat(filter.pointPixelScale)
-        } else {
-            scale = 1
-        }
-        let config = SCStreamConfiguration()
-        config.width = max(1, Int((window.frame.width * scale).rounded()))
-        config.height = max(1, Int((window.frame.height * scale).rounded()))
-        config.pixelFormat = kCVPixelFormatType_32BGRA
-        config.minimumFrameInterval = CMTime(value: 1, timescale: 60)
-        config.showsCursor = false
-        config.queueDepth = 3
-
-        let stream = SCStream(filter: filter, configuration: config, delegate: self)
-        try stream.addStreamOutput(self, type: .screen, sampleHandlerQueue: queue)
-        guard lock.withLock({
-            guard !stopped, self.stream == nil else { return false }
-            self.stream = stream
-            return true
-        }) else { return }
-
-        try await stream.startCapture()
-        if lock.withLock({ stopped }) {
-            try await stream.stopCapture()
-            return
-        }
-        NSLog("[Unicraft] Capturing Terminal window %u", window.windowID)
+  // One task owns startup and configuration changes. stop() also fences queued samples.
+  func run() async {
+    guard var size = bounds()?.size else {
+      stop()
+      return
     }
-
-    func stop() {
-        let current = lock.withLock {
-            stopped = true
-            defer { stream = nil }
-            FrameBuffer.shared.clear()
-            return stream
+    let filter = SCContentFilter(desktopIndependentWindow: window)
+    let scale: CGFloat
+    if #available(macOS 14, *) { scale = CGFloat(filter.pointPixelScale) } else { scale = 1 }
+    let capture = SCStream(
+      filter: filter, configuration: configuration(size, scale: scale), delegate: self)
+    do {
+      try capture.addStreamOutput(
+        self, type: .screen,
+        sampleHandlerQueue: DispatchQueue(label: "unicraft.capture.\(window.windowID)"))
+      guard
+        lock.withLock({
+          if ended { return false }
+          stream = capture
+          return true
+        })
+      else { return }
+      try await capture.startCapture()
+      if lock.withLock({ ended }) {
+        try await capture.stopCapture()
+        return
+      }
+      while true {
+        try await Task.sleep(for: .milliseconds(500))
+        if lock.withLock({ ended }) { return }
+        guard let current = bounds()?.size else {
+          stop()
+          return
         }
-        current?.stopCapture(completionHandler: nil)
-    }
-
-    func stream(_ stream: SCStream, didStopWithError error: Error) {
-        NSLog("[Unicraft] Stream stopped: %@", String(describing: error))
-        stop()
-    }
-
-    func stream(
-        _ stream: SCStream,
-        didOutputSampleBuffer sampleBuffer: CMSampleBuffer,
-        of type: SCStreamOutputType
-    ) {
-        guard type == .screen, sampleBuffer.isValid, sampleBuffer.dataReadiness == .ready,
-              let attachments = CMSampleBufferGetSampleAttachmentsArray(
-                  sampleBuffer, createIfNecessary: false
-              ) as? [[SCStreamFrameInfo: Any]],
-              let status = attachments.first?[.status] as? Int,
-              status == SCFrameStatus.complete.rawValue,
-              let buffer = sampleBuffer.imageBuffer,
-              CVPixelBufferGetPixelFormatType(buffer) == kCVPixelFormatType_32BGRA
-        else { return }
-
-        lock.withLock {
-            if self.stream === stream { FrameBuffer.shared.update(buffer) }
+        if size != current {
+          try await capture.updateConfiguration(configuration(current, scale: scale))
+          size = current
         }
+      }
+    } catch {
+      if !lock.withLock({ ended }) {
+        NSLog("[Unicraft] Capture failure: %@", String(describing: error))
+      }
+      stop()
     }
+  }
+
+  func stop() {
+    let current = lock.withLock {
+      ended = true
+      state = -1
+      defer { stream = nil }
+      frames.clear()
+      return stream
+    }
+    current?.stopCapture(completionHandler: nil)
+  }
+
+  func stream(_ stream: SCStream, didStopWithError error: Error) {
+    NSLog("[Unicraft] Capture stopped: %@", String(describing: error))
+    stop()
+  }
+
+  func stream(
+    _ stream: SCStream, didOutputSampleBuffer sample: CMSampleBuffer, of type: SCStreamOutputType
+  ) {
+    guard type == .screen, sample.isValid,
+      let attachments = CMSampleBufferGetSampleAttachmentsArray(sample, createIfNecessary: false)
+        as? [[SCStreamFrameInfo: Any]],
+      let code = attachments.first?[.status] as? Int,
+      let status = SCFrameStatus(rawValue: code)
+    else { return }
+    lock.withLock {
+      guard self.stream === stream else { return }
+      if status == .idle { return }
+      guard status == .complete, sample.dataReadiness == .ready, let buffer = sample.imageBuffer,
+        CVPixelBufferGetPixelFormatType(buffer) == kCVPixelFormatType_32BGRA
+      else {
+        state = 0
+        frames.clear()
+        return
+      }
+      frames.update(buffer)
+      state = 1
+    }
+  }
 }

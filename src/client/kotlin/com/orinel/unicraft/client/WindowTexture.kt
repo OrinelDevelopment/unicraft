@@ -9,15 +9,17 @@ import net.minecraft.resources.Identifier
 import org.slf4j.LoggerFactory
 
 // Owned by the render thread. ExternalTextureProvider does not release its handle.
-object WindowTexture {
-    val id = Identifier.fromNamespaceAndPath("unicraft", "window")
+class WindowTexture(private val slot: Int) {
+    val id = Identifier.fromNamespaceAndPath("unicraft", "window_$slot")
     private val logger = LoggerFactory.getLogger("unicraft")
     private var image: NativeImage? = null
     private var resources: TextureResources? = null
     private var warned = false
+    val ready get() = resources != null
+    val aspect get() = resources?.texture()?.let { it.getWidth(0).toFloat() / it.getHeight(0) } ?: 1f
 
     fun update(): Boolean {
-        val size = NativeBridge.frameSize()
+        val size = NativeBridge.frameSize(slot)
         if (size == 0L) return resources != null
 
         val width = (size ushr 32).toInt()
@@ -36,7 +38,7 @@ object WindowTexture {
                 image = it
             }
 
-        val result = NativeBridge.copyFrame(pixels.getPixelBytes(), width, height)
+        val result = NativeBridge.copyFrame(slot, pixels.getPixelBytes(), width, height)
         if (result != 1) {
             if (result < 0 && !warned) {
                 logger.warn("Could not copy capture frame (code {})", result)
@@ -60,6 +62,7 @@ object WindowTexture {
     }
 
     fun close() {
+        if (ready) Minecraft.getInstance().textureManager.release(id)
         image?.close()
         image = null
         resources?.close()

@@ -1,18 +1,11 @@
-#ifndef UNICRAFT_H
-#define UNICRAFT_H
-
+#pragma once
 #include <stdint.h>
-
-
 int32_t unicraft_native_version(void);
-int32_t unicraft_native_init(void);
 void unicraft_native_stop(void);
-int64_t unicraft_frame_size(void);
-
-int32_t unicraft_copy_frame(
-    void *destination,
-    int32_t width,
-    int32_t height
-);
-
-#endif
+void unicraft_refresh(void);
+char *unicraft_list(void);
+int32_t unicraft_open(int32_t, uint32_t, int32_t, int32_t, int32_t);
+void unicraft_close(int32_t);
+int32_t unicraft_status(int32_t);
+int64_t unicraft_frame_size(int32_t);
+int32_t unicraft_copy_frame(int32_t, void *, int32_t, int32_t);

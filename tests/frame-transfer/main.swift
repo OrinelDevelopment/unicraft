@@ -22,20 +22,20 @@ func pixelBuffer(_ w: Int, _ h: Int, _ format: OSType = kCVPixelFormatType_32BGR
 }
 let p = UnsafeMutableRawPointer.allocate(byteCount: 128, alignment: 16)
 defer { p.deallocate() }
-let fb = FrameBuffer.shared
-precondition(unicraftFrameSize() == 0)
+let fb = FrameBuffer()
+precondition(fb.size() == 0)
 fb.update(pixelBuffer(2, 2))
 fb.update(pixelBuffer(5, 3))
-precondition(unicraftFrameSize() == 5 << 32 | 3)
-precondition(unicraftCopyFrame(p, 2, 2) == 0)
-precondition(unicraftCopyFrame(p, 5, 3) == 1)
+precondition(fb.size() == 5 << 32 | 3)
+precondition(copyPixels(fb, p, 2, 2) == 0)
+precondition(copyPixels(fb, p, 5, 3) == 1)
 let bytes = p.assumingMemoryBound(to: UInt8.self)
 for i in 0..<15 {
   precondition(
     bytes[i * 4] == i % 5 && bytes[i * 4 + 1] == i / 5 && bytes[i * 4 + 2] == 12
       && bytes[i * 4 + 3] == 255)
 }
-precondition(unicraftCopyFrame(p, 5, 3) == 0)
+precondition(copyPixels(fb, p, 5, 3) == 0)
 fb.update(pixelBuffer(5, 3, kCVPixelFormatType_32ARGB))
-precondition(unicraftCopyFrame(p, 5, 3) == -2)
+precondition(copyPixels(fb, p, 5, 3) == -2)
 print("passed")
