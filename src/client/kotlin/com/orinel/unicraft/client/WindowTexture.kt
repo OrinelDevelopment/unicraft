@@ -18,6 +18,7 @@ class WindowTexture(private val slot: Int) {
     private var resources: TextureResources? = null
     private var warned = false
     val ready get() = resources != null
+    val size get() = resources?.texture()?.let { it.getWidth(0).toLong() shl 32 or it.getHeight(0).toLong() } ?: 0L
     val aspect get() = resources?.texture()?.let { it.getWidth(0).toFloat() / it.getHeight(0) } ?: 1f
 
     fun opaqueAt(u: Double, v: Double): Boolean {

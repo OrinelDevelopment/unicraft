@@ -21,6 +21,13 @@ abstract class ProjectionHook {
         return projection;
     }
 
+    // Desktop mode hides the world and HUD: skip level extraction and rendering entirely.
+    @Inject(method = "extract", at = @At(value = "FIELD", opcode = org.objectweb.asm.Opcodes.PUTFIELD,
+        target = "Lnet/minecraft/client/renderer/state/GameRenderState;shouldRenderLevel:Z", shift = At.Shift.AFTER))
+    private void unicraft$desktop(net.minecraft.client.DeltaTracker tracker, boolean advance, CallbackInfo ci) {
+        if (DesktopMode.getActive()) ((GameRenderer) (Object) this).gameRenderState().shouldRenderLevel = false;
+    }
+
     // Block outlines would otherwise draw over window pixels that sit in front of the targeted block.
     @Inject(method = "shouldRenderBlockOutline", at = @At("HEAD"), cancellable = true)
     private void unicraft$outline(CallbackInfoReturnable<Boolean> cir) {
@@ -32,8 +39,10 @@ abstract class ProjectionHook {
 abstract class PlacementKeys {
     @Inject(method = "keyPress", at = @At("HEAD"), cancellable = true)
     private void unicraft$key(long handle, int action, KeyEvent event, CallbackInfo ci) {
-        if (action != 0 && handle == Minecraft.getInstance().getWindow().handle()
-            && Placement.key(event, action != 1)) ci.cancel();
+        if (handle != Minecraft.getInstance().getWindow().handle()) return;
+        // Desktop exit is checked before any screen can consume the key.
+        if (DesktopMode.preKey(event, action)) { ci.cancel(); return; }
+        if (action != 0 && Placement.key(event, action != 1)) ci.cancel();
     }
 }
 
@@ -58,6 +67,7 @@ abstract class PlacementMouse {
 abstract class FocusCursor {
     @Inject(method = "extractCrosshair", at = @At("HEAD"), cancellable = true)
     private void unicraft$cursor(GuiGraphicsExtractor graphics, CallbackInfo ci) {
-        if (Minecraft.getInstance().gui.screen() instanceof InteractionScreen) ci.cancel();
+        var screen = Minecraft.getInstance().gui.screen();
+        if (screen instanceof InteractionScreen || screen instanceof DesktopScreen) ci.cancel();
     }
 }

@@ -21,6 +21,7 @@ object Placement {
 
     fun start(p: Panel, fresh: Boolean) {
         active = Preview(p,fresh)
+        p.order = Desktop.nextOrder()
         Minecraft.getInstance().gui.setScreen(null)
         hint("Click place  ·  Right-click snap  ·  Scroll depth  ·  Esc cancel")
     }
@@ -33,8 +34,8 @@ object Placement {
         active = null
         if (apply && p in Desktop.panels) Layouts.save()
         else if (preview.fresh) {
-            Desktop.panels.remove(p)
             p.detach()
+            Desktop.panels.remove(p)
         } else p.restore(preview.saved)
         hint("")
     }
@@ -93,14 +94,7 @@ object Placement {
     @JvmStatic fun key(event: KeyEvent, repeat: Boolean): Boolean {
         val mc = Minecraft.getInstance()
         if (mc.gui.screen() != null || mc.level == null || !mc.isWindowActive) return false
-        if (event.key() == InputConstants.KEY_I && event.hasControlDown()) {
-            if (!repeat && active == null) {
-                val hit = Spatial.pick()
-                if (hit != null) InteractionScreen.request(hit.panel)
-                else hint("Aim at a live window")
-            }
-            return true
-        }
+        if (active == null && Keys.handle(event, repeat)) return true
         val p = active ?: return false
         val step = if (event.hasShiftDown()) 1f else 5f
         when {

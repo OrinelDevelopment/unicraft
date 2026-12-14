@@ -1,0 +1,29 @@
+[17:48:53] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY restored 3
+[17:48:55] [Render thread/INFO] (unicraft) Live window texture 840x504
+[17:48:56] [Render thread/INFO] (unicraft) Live window texture 640x384
+[17:48:58] [Render thread/INFO] (unicraft) Live window texture 1208x504
+[17:48:58] [Render thread/INFO] (unicraft) Live window texture 640x267
+[17:48:59] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY overlap a order 28 lift 0.0 b order 29 lift 0.0025 pick b CONTENT
+[17:48:59] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY after raise a: pick a lifts a 0.0025 b 0.0
+[17:49:00] [Render thread/INFO] (unicraft) Live window texture 1208x504
+[17:49:01] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY edge at 0.6160000000000004,0.3920000000000002 native 604.0x252.0 width 2.0 density 302.0
+[17:49:01] [Render thread/INFO] (unicraft) Live window texture 1280x473
+[17:49:02] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY resized native 682.0x252.0 world width 2.2582781 density 302.0 ratio before 302.0 after 302.0000019003569
+[17:49:03] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY minimize button at 0.40000000000000024,0.4000000000000002
+[17:49:04] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY minimized true screen null
+[17:49:05] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY dock open
+[17:49:06] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY restored true
+[17:49:07] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY realign target a yaw 352.4996 -> -7.500384 pitch -2.2394063E-6
+[17:49:08] [Render thread/INFO] (unicraft) Live window texture 3840x2160
+[17:49:09] [Render thread/INFO] (unicraft) Live window texture 1280x720
+[17:49:11] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY display live true kind DISPLAY tex 1280x720 bounds [0.0, 0.0, 1920.0, 1080.0]
+[17:49:11] [Render thread/INFO] (unicraft) Desktop mode entered (DISPLAY)
+[17:49:13] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY desktop screen true renderLevel false active true
+[17:49:13] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY desktop click u 0.8385416666666666 v 0.7229629629629629 topmost owner 98352 fixture 98352
+[17:49:13] [Render thread/INFO] (unicraft) Desktop mode exited
+[17:49:16] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY after exit binding screen null mode null renderLevel true
+[17:49:16] [Render thread/INFO] (unicraft) Desktop mode entered (DISPLAY)
+[17:49:19] [Render thread/INFO] (unicraft) Desktop mode exited
+[17:49:20] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY after held escape screen null mode null
+[17:49:20] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY layout [{"x":0.08237639707911737,"y":100.59492463254473,"z":11.76416501416442,"yaw":-7.500384,"pitch":-2.2394063E-6,"width":2.0,"limit":1280,"fps":30,"roll":0.0,"kind":"WINDOW","key":"Fixture","minimized":false,"order":30,"frameless":false,"density":210.0},{"x":0.21041054171908624,"y":100.59492463254473,"z":11.781021904336185,"yaw":392.4996,"pitch":0.0,"width":2.2582781,"limit":1280,"fps":30,"roll":0.0,"kind":"WINDOW","key":"Fixture","minimized":false,"order":35,"frameless":false,"density":302.0},{"x":0.08237639707911737,"y":100.59492463254473,"z":11.76416501416442,"yaw":352.4996,"pitch":0.0,"width":4.0,"limit":3840,"fps":30,"roll":0.0,"kind":"DISPLAY","key":"Display 1","minimized":false,"order":38,"frameless":false,"density":480.0}]
+[17:49:20] [Render thread/INFO] (Minecraft) [STDOUT]: VERIFY done

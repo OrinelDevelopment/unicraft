@@ -9,10 +9,16 @@ import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 import java.util.HexFormat
 
-// Persist only geometry and capture preferences. Window IDs can be reused by macOS.
+/**
+ * Persist geometry, capture preferences and a reconnect hint (app name, display name or VM
+ * name). Window IDs, titles, pixels and consent are never stored. Fields added in 2.0 are
+ * nullable or zero by default, so 1.x layout files load unchanged.
+ */
 data class Layout(
     val x: Double, val y: Double, val z: Double, val yaw: Float, val pitch: Float,
-    val width: Float, val limit: Int, val fps: Int, val roll: Float = 0f
+    val width: Float, val limit: Int, val fps: Int, val roll: Float = 0f,
+    val kind: String? = null, val key: String? = null, val minimized: Boolean = false,
+    val order: Int = 0, val frameless: Boolean = false, val density: Double = 0.0,
 ) {
     fun panel(slot: Int): Panel {
         require(listOf(x,y,z).all { it.isFinite() } && yaw.isFinite() && pitch.isFinite() && roll.isFinite())
@@ -26,6 +32,11 @@ data class Layout(
             it.width = width.coerceAtLeast(0.001f).also { size -> require(size.isFinite()) }
             it.limit = limit.takeIf { cap -> cap in Desktop.limits } ?: 1280
             it.fps = fps.takeIf { rate -> rate in Desktop.rates } ?: 30
+            it.ref = if (kind != null && key != null) SourceRef(kind, key.take(200)) else null
+            it.minimized = minimized
+            it.order = order.coerceAtLeast(0)
+            it.framed = !frameless
+            it.density = density.takeIf { d -> d.isFinite() && d > 0 } ?: 0.0
         }
     }
 }
@@ -53,10 +64,13 @@ object Layouts {
         file = path
         if (!Files.isRegularFile(path)) return
         runCatching {
-            require(Files.size(path) < 65536)
+            require(Files.size(path) < 262144)
             Desktop.json.fromJson(Files.readString(path), Array<Layout>::class.java)
-                .take(6).mapIndexed { index, layout -> layout.panel(index) }
-        }.onSuccess { Desktop.panels.addAll(it) }.onFailure {
+                .take(Desktop.SLOTS).mapIndexed { index, layout -> layout.panel(index) }
+        }.onSuccess {
+            Desktop.panels.addAll(it)
+            Desktop.restoreOrders()
+        }.onFailure {
             warning = "Layout unreadable. Saving disabled."
             file = null
             log.warn(warning, it)

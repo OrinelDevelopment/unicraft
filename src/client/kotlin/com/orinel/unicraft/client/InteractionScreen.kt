@@ -8,11 +8,36 @@ import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.CharacterEvent
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
+import net.minecraft.world.phys.Vec3
+import org.joml.Vector3f
+import org.slf4j.LoggerFactory
+import kotlin.math.abs
 import kotlin.math.roundToInt
+
+/** Routes input to the right backend for a panel's source kind. */
+object PanelInput {
+    const val BEGIN = 0; const val END = -1; const val LEFT = 1; const val RIGHT = 2; const val TEXT = 3
+    const val KEY = 4; const val DRAG = 5; const val UP = 6; const val SCROLL = 7; const val MOVE = 8
+
+    fun send(panel: Panel, kind: Int, u: Double = 0.0, v: Double = 0.0, key: Int = 0): Int =
+        if (panel.kind == SourceKind.VM) Vms.input(panel, kind, u, v, key)
+        else NativeBridge.input(panel.slot, kind, u, v, key)
+
+    /** Keys forwarded without a modifier: Return, Escape, Backspace, Tab, F1–F12, navigation. */
+    fun forwards(key: Int, mods: Int, shortcut: Boolean) =
+        (shortcut && (key in 4..39 || key in 44..56)) || key in 40..43 || key in 58..69 || key in 73..82
+
+    /** Minecraft modifier bits → native modifier word (Shift 3, Ctrl 192, Alt 768, Cmd 3072). */
+    fun modifiers(event: KeyEvent) = event.modifiers() and 0x0fc3
+}
 
 // The empty Screen releases the Minecraft cursor while world rendering continues.
 class InteractionScreen private constructor(internal val panel: Panel) : Screen(text("Window control")) {
     companion object {
+        private val log = LoggerFactory.getLogger("unicraft")
+        var active: InteractionScreen? = null
+            private set
+
         @JvmStatic fun request(panel: Panel) {
             val mc = Minecraft.getInstance()
             val source = panel.source ?: return
@@ -20,12 +45,20 @@ class InteractionScreen private constructor(internal val panel: Panel) : Screen(
                 Placement.hint("Waiting for a live frame")
                 return
             }
+            // Guest input stays inside the virtual machine; it needs no macOS input consent.
+            if (panel.kind == SourceKind.VM) {
+                mc.gui.setScreen(InteractionScreen(panel))
+                return
+            }
+            val target = if (panel.kind == SourceKind.DISPLAY)
+                "the windows of ${source.label.take(60)} under the Unicraft pointer (the real cursor does not move)"
+            else "${source.label.take(80)} (#${source.id})"
             val consent = ConfirmScreen({ yes ->
-                val valid = panel in Desktop.panels && source === panel.source
+                val valid = panel in Desktop.all && source === panel.source
                 mc.gui.setScreen(if (yes && valid) InteractionScreen(panel) else null)
             },text("Allow input for this session?"),
-                text("Clicks, drags, scrolling, typing and shortcuts will go to ${source.label.take(80)} (#${source.id}). " +
-                    "Requires Accessibility access. Esc or Ctrl+I stops control."),
+                text("Clicks, drags, scrolling, typing and shortcuts will go to $target. " +
+                    "Requires Accessibility access. Esc or ${Keys.label(Keys.control)} stops control."),
                 text("Allow once"),text("Cancel"))
             mc.gui.setScreen(consent)
             consent.setDelay(10)
@@ -37,6 +70,23 @@ class InteractionScreen private constructor(internal val panel: Panel) : Screen(
     private var held = 0
     private var lastHit: SurfaceHit? = null
     private var shortcut = false
+    private var lastMove = 0L
+    var hover: SurfaceHit? = null
+        private set
+    /** Edge bits of an active native resize (consulted to anchor the world rectangle). */
+    var resizing = 0
+        private set
+
+    // Chrome gestures in the panel's plane at press time.
+    private enum class Gesture { NONE, CONTENT, MOVE, RESIZE }
+    private var gesture = Gesture.NONE
+    private var anchor = Vec3.ZERO
+    private var axisX = Vector3f()
+    private var axisY = Vector3f()
+    private var startBounds = DoubleArray(4)
+    private var startPanel = Vec3.ZERO
+    private var lastResize = 0L
+    private var sentSize = DoubleArray(2)
 
     override fun isPauseScreen() = false
     override fun isInputCaptured() = result == 1
@@ -44,16 +94,22 @@ class InteractionScreen private constructor(internal val panel: Panel) : Screen(
     override fun extractRenderState(graphics: GuiGraphicsExtractor) {}
 
     override fun added() {
-        result = if (valid()) NativeBridge.input(panel.slot,0,0.0,0.0,0) else -1
-        if (result == 1) minecraft.textInputManager().startTextInput(this)
+        active = this
+        result = if (valid()) PanelInput.send(panel, PanelInput.BEGIN) else -1
+        if (result == 1) {
+            minecraft.textInputManager().startTextInput(this)
+            panel.raise()
+        }
     }
 
     private fun valid() = minecraft.isWindowActive && minecraft.level != null &&
-        panel in Desktop.panels && source != null && panel.source === source &&
+        panel in Desktop.all && source != null && panel.source === source &&
         panel.texture.ready && NativeBridge.status(panel.slot) == 1
 
     override fun removed() {
-        NativeBridge.input(panel.slot,-1,0.0,0.0,0)
+        if (active === this) active = null
+        finishResize()
+        PanelInput.send(panel, PanelInput.END)
         minecraft.textInputManager().stopTextInput(this)
         result = -1
         held = 0
@@ -61,13 +117,16 @@ class InteractionScreen private constructor(internal val panel: Panel) : Screen(
 
     override fun tick() {
         if (result == 1 && valid()) return
-        val message = when(result) {
-            -2 -> "Allow macOS Accessibility access for the game host"
-            -3 -> "Focus the selected window in its app first"
+        val reason = NativeBridge.stopReason(panel.slot)
+        log.info("Window control ended (result {}, active {}, status {}, stop {})",
+            result, minecraft.isWindowActive, NativeBridge.status(panel.slot), reason)
+        val message = when {
+            result == -2 -> "Allow macOS Accessibility access for the game host"
+            result == -3 -> "Focus the selected window in its app first"
+            reason == 1 -> "The source closed"
+            !minecraft.isWindowActive -> "Control ended: Minecraft lost focus"
             else -> "Window control ended"
         }
-        org.slf4j.LoggerFactory.getLogger("unicraft").info("Window control ended (result {}, active {}, status {})",
-            result, minecraft.isWindowActive, NativeBridge.status(panel.slot))
         onClose()
         Placement.hint(message)
     }
@@ -75,60 +134,176 @@ class InteractionScreen private constructor(internal val panel: Panel) : Screen(
     private fun send(kind: Int, key: Int, hit: SurfaceHit? = null) {
         if (result != 1) return
         if (!valid()) { onClose(); return }
-        result = NativeBridge.input(panel.slot,kind,hit?.u ?: 0.0,hit?.v ?: 0.0,key)
-        if (result != 1) tick()
+        val code = PanelInput.send(panel, kind, hit?.u ?: 0.0, hit?.v ?: 0.0, key)
+        // 0: dropped during a brief validation failure (AX timeout, window animation).
+        if (code < 0) { result = code; tick() }
     }
 
+    private fun ray(x: Double, y: Double) = Spatial.ray(x/width, y/height)
+
     private fun hit(x: Double, y: Double): SurfaceHit? {
-        val u = x/width
-        val v = y/height
-        if (held == 0) return Spatial.pick(u,v)?.takeIf { it.panel === panel }
-        val ray = Spatial.ray(u,v) ?: return lastHit
+        if (held == 0) return Spatial.pick(x/width, y/height)?.takeIf { it.panel === panel }
+        val ray = ray(x,y) ?: return lastHit
         return Spatial.intersect(ray,panel,true) ?: lastHit
+    }
+
+    /** World point under the cursor on the plane frozen at press time. */
+    private fun planar(x: Double, y: Double): Pair<Double, Double>? {
+        val ray = ray(x, y) ?: return null
+        val n = Vector3f(axisX).cross(axisY)
+        val denom = ray.direction.x*n.x + ray.direction.y*n.y + ray.direction.z*n.z
+        if (abs(denom) < 1e-6) return null
+        val d = anchor.subtract(ray.origin)
+        val t = (d.x*n.x + d.y*n.y + d.z*n.z) / denom
+        if (t <= 0) return null
+        val p = ray.point(t).subtract(anchor)
+        return Pair(p.x*axisX.x + p.y*axisX.y + p.z*axisX.z, p.x*axisY.x + p.y*axisY.y + p.z*axisY.z)
+    }
+
+    private fun press(hit: SurfaceHit, ray: Ray) {
+        anchor = ray.point(hit.distance)
+        val q = Spatial.rotation(panel)
+        axisX = Vector3f(1f, 0f, 0f).rotate(q)
+        axisY = Vector3f(0f, 1f, 0f).rotate(q)
+        startPanel = Vec3(panel.x, panel.y, panel.z)
     }
 
     override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
         if (held != 0 || (!event.isLeftMouse && !event.isRightMouse)) return true
+        val ray = ray(event.x(), event.y()) ?: return true
         val point = hit(event.x(),event.y()) ?: return true
+        panel.raise()
+        if (event.isLeftMouse && point.region == Region.BUTTON) { button(point.button); return true }
         held = event.button()
         lastHit = point
-        send(if (event.isLeftMouse) 1 else 2,if (doubleClick) 2 else 1,point)
+        when (point.region) {
+            Region.TITLE -> { gesture = Gesture.MOVE; press(point, ray) }
+            Region.EDGE -> if (panel.kind.resizable && event.isLeftMouse) {
+                val bounds = NativeBridge.bounds(panel.slot)
+                if (bounds != null && bounds[2] > 0) {
+                    gesture = Gesture.RESIZE
+                    press(point, ray)
+                    startBounds = bounds
+                    sentSize = doubleArrayOf(bounds[2], bounds[3])
+                    if (panel.density <= 0) panel.density = bounds[2] / panel.width
+                    resizing = point.edges
+                }
+            }
+            else -> {
+                gesture = Gesture.CONTENT
+                send(if (event.isLeftMouse) PanelInput.LEFT else PanelInput.RIGHT,if (doubleClick) 2 else 1,point)
+            }
+        }
         return true
     }
 
     override fun mouseDragged(event: MouseButtonEvent, dx: Double, dy: Double): Boolean {
-        if (held == event.button()) hit(event.x(),event.y())?.let { lastHit = it; send(5,0,it) }
+        if (held != event.button()) return true
+        when (gesture) {
+            Gesture.CONTENT -> hit(event.x(),event.y())?.let { lastHit = it; send(PanelInput.DRAG,0,it) }
+            Gesture.MOVE -> planar(event.x(), event.y())?.let { (ax, ay) ->
+                panel.x = startPanel.x + axisX.x*ax + axisY.x*ay
+                panel.y = startPanel.y + axisX.y*ax + axisY.y*ay
+                panel.z = startPanel.z + axisX.z*ax + axisY.z*ay
+            }
+            Gesture.RESIZE -> planar(event.x(), event.y())?.let { (ax, ay) -> resize(ax, ay, false) }
+            Gesture.NONE -> {}
+        }
         return true
+    }
+
+    /** Drag deltas in blocks → native points at the panel's density. Throttled to ~30 Hz. */
+    private fun resize(ax: Double, ay: Double, final: Boolean) {
+        val ppb = panel.density.takeIf { it > 0 } ?: return
+        val e = resizing
+        val w = startBounds[2] + ppb * when {
+            e and Edges.RIGHT != 0 -> ax
+            e and Edges.LEFT != 0 -> -ax
+            else -> 0.0
+        }
+        val h = startBounds[3] + ppb * when {
+            e and Edges.BOTTOM != 0 -> -ay
+            e and Edges.TOP != 0 -> ay
+            else -> 0.0
+        }
+        val now = System.nanoTime()
+        if (!final && now - lastResize < 33_000_000) return
+        if (abs(w - sentSize[0]) < 2 && abs(h - sentSize[1]) < 2) return
+        lastResize = now
+        sentSize = doubleArrayOf(w, h)
+        val code = NativeBridge.manage(panel.slot, WindowOp.RESIZE.code, w, h, e and (Edges.LEFT or Edges.TOP))
+        if (code == -2) Placement.hint("Allow macOS Accessibility access to resize windows")
+    }
+
+    private fun finishResize() {
+        if (gesture == Gesture.RESIZE) panel.syncNative(resizing)
+        if (gesture == Gesture.MOVE || gesture == Gesture.RESIZE) Layouts.save()
+        gesture = Gesture.NONE
+        resizing = 0
     }
 
     override fun mouseReleased(event: MouseButtonEvent): Boolean {
         if (held == event.button()) {
-            hit(event.x(),event.y())?.let { send(6,0,it) }
+            if (gesture == Gesture.CONTENT) hit(event.x(),event.y())?.let { send(PanelInput.UP,0,it) }
+            if (gesture == Gesture.RESIZE) planar(event.x(), event.y())?.let { (ax, ay) -> resize(ax, ay, true) }
+            finishResize()
             held = 0
             lastHit = null
         }
         return true
     }
 
+    override fun mouseMoved(x: Double, y: Double) {
+        if (held != 0) return
+        val point = Spatial.pick(x/width, y/height)?.takeIf { it.panel === panel }
+        hover = point
+        val now = System.nanoTime()
+        if (point?.region == Region.CONTENT && now - lastMove > 16_000_000) {
+            lastMove = now
+            send(PanelInput.MOVE, 0, point)
+        }
+    }
+
+    private fun button(index: Int) {
+        when (index) {
+            0 -> when (panel.kind) {
+                SourceKind.WINDOW -> {
+                    onClose()
+                    val code = NativeBridge.manage(panel.slot, WindowOp.CLOSE.code, 0.0, 0.0, 0)
+                    Placement.hint(if (code == 1) "Closing window" else "This window cannot be closed from Unicraft")
+                }
+                else -> { onClose(); panel.detach(); Layouts.save() }
+            }
+            1 -> { onClose(); Dock.minimize(panel) }
+            2 -> when (panel.kind) {
+                SourceKind.WINDOW -> Dock.toggleZoom(panel)
+                SourceKind.DISPLAY -> { onClose(); DesktopMode.enter(panel) }
+                SourceKind.VM -> { onClose(); DesktopMode.enter(panel) }
+            }
+        }
+    }
+
     override fun mouseScrolled(x: Double, y: Double, scrollX: Double, scrollY: Double): Boolean {
-        if (held == 0) hit(x,y)?.let {
+        if (held == 0) hit(x,y)?.takeIf { it.region == Region.CONTENT }?.let {
             fun units(delta: Double) = (100*delta).roundToInt().coerceIn(-32767,32767) and 65535
-            send(7,units(scrollX) shl 16 or units(scrollY),it)
+            send(PanelInput.SCROLL,units(scrollX) shl 16 or units(scrollY),it)
         }
         return true
     }
 
     override fun keyPressed(event: KeyEvent): Boolean {
-        if (event.isEscape || (event.key() == InputConstants.KEY_I && event.hasControlDown())) {
+        val key = event.key()
+        val mods = PanelInput.modifiers(event)
+        if (event.isEscape && event.hasShiftDown()) {
+            send(PanelInput.KEY, 41)
+            return true
+        }
+        if (event.isEscape || Keys.isControl(event)) {
             if (!event.repeat()) onClose()
             return true
         }
-        val key = event.key()
-        val mods = event.modifiers() and 0x0fc3
         shortcut = mods and 0xcc0 != 0
-        if ((shortcut && (key in 4..39 || key in 44..56)) || key in 40..43 || key in 74..82) {
-            send(4,(mods shl 16) or key)
-        }
+        if (PanelInput.forwards(key, mods, shortcut)) send(PanelInput.KEY,(mods shl 16) or key)
         return true
     }
 
@@ -138,7 +313,7 @@ class InteractionScreen private constructor(internal val panel: Panel) : Screen(
     }
 
     override fun charTyped(event: CharacterEvent): Boolean {
-        if (!shortcut && event.codepoint() >= 32 && !Character.isISOControl(event.codepoint())) send(3,event.codepoint())
+        if (!shortcut && event.codepoint() >= 32 && !Character.isISOControl(event.codepoint())) send(PanelInput.TEXT,event.codepoint())
         return true
     }
 }

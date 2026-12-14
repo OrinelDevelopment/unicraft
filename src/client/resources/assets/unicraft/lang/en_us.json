@@ -1,1 +1,9 @@
-{"key.unicraft.manage":"Manage macOS windows"}
+{
+  "key.category.unicraft.unicraft": "Unicraft",
+  "key.unicraft.manage": "Open manager",
+  "key.unicraft.control": "Control panel (with Ctrl)",
+  "key.unicraft.realign": "Face panel toward me (with Ctrl)",
+  "key.unicraft.dock": "Dock",
+  "key.unicraft.desktop": "Desktop mode (with Ctrl)",
+  "key.unicraft.exit_desktop": "Exit desktop mode (with Ctrl)"
+}
