@@ -4,7 +4,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.Button
 import net.minecraft.client.gui.components.Tooltip
 import net.minecraft.client.gui.screens.Screen
-import net.minecraft.client.gui.screens.ConfirmScreen
 import net.minecraft.network.chat.Component
 import java.util.Locale
 
@@ -99,9 +98,10 @@ class DeskScreen(private var selected: Panel? = null) : Screen(text("Unicraft"))
         button(172,38,120,if (p.source == null) "Connect" else "Change window") { show(View.PICK) }
         button(172,61,120,"Position & size") { show(View.POSITION) }
         button(172,84,120,"Capture quality") { show(View.CAPTURE) }
-        button(172,107,120,"Interact",p.source != null) { interact(p) }
+        button(172,107,120,"Interact",p.source != null) { InteractionScreen.request(p) }
         button(172,130,120,"Disconnect",p.source != null) { p.detach(); rebuildWidgets() }
-        button(8,153,154,"Arrange in world",p.source != null) { minecraft.gui.setScreen(ArrangeScreen(p)) }
+        button(8,153,75,"Place",p.source != null) { Placement.start(p,false) }
+        button(86,153,76,"Adjust",p.source != null) { minecraft.gui.setScreen(ArrangeScreen(p)) }
         button(172,153,120,"Remove panel") {
             p.detach()
             panels.remove(p)
@@ -111,31 +111,17 @@ class DeskScreen(private var selected: Panel? = null) : Screen(text("Unicraft"))
         }
     }
 
-    private fun interact(p: Panel) {
-        val source = p.source ?: return
-        if (!p.texture.ready || NativeBridge.status(p.slot) != 1) {
-            note = "Waiting for a frame"
-            return
-        }
-        val consent = ConfirmScreen({ yes ->
-            if (yes && p in panels && p.source === source) minecraft.gui.setScreen(InteractionScreen(p))
-            else minecraft.gui.setScreen(DeskScreen(p))
-        }, text("Allow input for this session?"),
-            text("Clicks and typed text will go to ${source.label.take(90)} (#${source.id}). " +
-                "Requires macOS Accessibility access. Esc or leaving the game window ends control."),
-            text("Allow once"), text("Cancel"))
-        minecraft.gui.setScreen(consent)
-        consent.setDelay(10)
-    }
-
     private fun picker() {
         val list = rows.orEmpty()
         list.drop(page*6).take(6).forEachIndexed { i, source ->
             button(8,38+i*23,284,"#${source.id}    ${source.width} × ${source.height}    ${source.label}") {
                 val p = selected ?: Panel((0..5).first { slot -> panels.none { it.slot == slot } })
-                    .apply { placeNew(minecraft.player ?: return@button) }
                 if (!p.attach(source)) { note = "Window unavailable. Refresh to try again."; return@button }
-                if (p !in panels) panels.add(p)
+                if (p !in panels) {
+                    panels.add(p)
+                    Placement.start(p,true)
+                    return@button
+                }
                 selected = p
                 Layouts.save()
                 show(View.DESK)
@@ -157,8 +143,8 @@ class DeskScreen(private var selected: Panel? = null) : Screen(text("Unicraft"))
         row(1,"Y",p.y) { p.y += it*step }
         row(2,"Z",p.z) { p.z += it*step }
         row(3,"Turn",p.yaw) { p.yaw = (p.yaw+it*5f)%360f }
-        row(4,"Tilt",p.pitch) { p.pitch = (p.pitch+it*5f).coerceIn(-90f,90f) }
-        row(5,"Width",p.width) { p.width = (p.width+it*step.toFloat()).coerceIn(0.25f,16f) }
+        row(4,"Tilt",p.pitch) { p.pitch = (p.pitch+it*5f)%360f }
+        row(5,"Width",p.width) { p.width = (p.width+it*step.toFloat()).coerceAtLeast(0.001f) }
         button(8,190,90,"Bring here") { minecraft.player?.let(p::place); Layouts.save(); rebuildWidgets() }
         button(102,190,94,"Step  $step") {
             step = when(step) { 0.25 -> 1.0; 1.0 -> 0.05; else -> 0.25 }
@@ -198,7 +184,7 @@ class DeskScreen(private var selected: Panel? = null) : Screen(text("Unicraft"))
         g.fill(x+8,y+30,x+292,y+31,0xff364656.toInt())
         if (view == View.DESK && panels.isEmpty()) {
             g.centeredText(font,"Place your first macOS window",width/2,y+86,-1)
-            g.centeredText(font,"New panels appear three blocks ahead.",width/2,y+104,0xffacbfce.toInt())
+            g.centeredText(font,"Aim to place. Right-click toggles snap.",width/2,y+104,0xffacbfce.toInt())
         }
         if (view == View.CAPTURE) {
             g.centeredText(font,"Lower limits reduce GPU and capture load.",width/2,y+140,-1)

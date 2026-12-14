@@ -18,6 +18,7 @@ object UnicraftClient : ClientModInitializer {
         )
         ClientTickEvents.END_CLIENT_TICK.register { client ->
             Layouts.sync(client)
+            Placement.tick(client)
             while (manage.consumeClick()) {
                 if (client.player != null && client.gui.screen() == null) client.gui.setScreen(DeskScreen())
             }

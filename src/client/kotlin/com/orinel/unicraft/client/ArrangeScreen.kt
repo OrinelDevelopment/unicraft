@@ -46,7 +46,7 @@ class ArrangeScreen(private val panel: Panel) : Screen(text("Arrange panel")) {
     override fun mouseDragged(event: MouseButtonEvent, dx: Double, dy: Double): Boolean {
         if (event.isRightMouse) {
             panel.yaw = (panel.yaw+dx.toFloat()) % 360f
-            panel.pitch = (panel.pitch+dy.toFloat()).coerceIn(-90f,90f)
+            panel.pitch = (panel.pitch+dy.toFloat()) % 360f
         } else if (event.isLeftMouse) {
             val state = WindowRenderer.camera ?: return true
             val offset = Vector3f((panel.x-state.pos.x).toFloat(),(panel.y-state.pos.y).toFloat(),
@@ -59,7 +59,7 @@ class ArrangeScreen(private val panel: Panel) : Screen(text("Arrange panel")) {
 
     override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean) = true
     override fun mouseScrolled(x: Double, y: Double, scrollX: Double, scrollY: Double): Boolean {
-        panel.width = (panel.width+scrollY.toFloat()*0.1f).coerceIn(0.25f,16f)
+        panel.scaleBy(scrollY)
         return true
     }
 

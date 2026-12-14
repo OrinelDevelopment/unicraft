@@ -6,11 +6,33 @@ final class Surface: NSView {
   var keys = 0
   override var acceptsFirstResponder: Bool { true }
   override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+  override func mouseDragged(with event: NSEvent) {
+    print("drag", event.locationInWindow)
+    fflush(stdout)
+  }
+  override func mouseUp(with event: NSEvent) {
+    print("up", event.locationInWindow)
+    fflush(stdout)
+  }
+  override func scrollWheel(with event: NSEvent) {
+    print("scroll", event.scrollingDeltaY, event.locationInWindow)
+    fflush(stdout)
+  }
+  override func performKeyEquivalent(with event: NSEvent) -> Bool {
+    if event.modifierFlags.contains(.command) {
+      print("shortcut", event.keyCode)
+      fflush(stdout)
+      return true
+    }
+    return false
+  }
   override func mouseDown(with event: NSEvent) {
     clicks += 1
     report()
   }
   override func keyDown(with event: NSEvent) {
+    if event.modifierFlags.contains(.command) && event.keyCode == 0 { print("Command-A") }
+    if event.characters == "g" { print("test text matched") }
     keys += 1
     report()
   }

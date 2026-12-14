@@ -2,7 +2,6 @@ package com.orinel.unicraft.client
 
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext
 import com.mojang.blaze3d.vertex.PoseStack
-import com.mojang.math.Axis
 import net.minecraft.client.renderer.state.level.CameraRenderState
 import net.minecraft.world.phys.AABB
 import net.minecraft.client.Minecraft
@@ -13,11 +12,13 @@ object WindowRenderer {
     var camera: CameraRenderState? = null
         private set
 
-    fun clear() { camera = null }
+    fun clear() { camera = null; Spatial.clear() }
 
     fun render(context: LevelSubmitContext) {
         val state = context.levelState().cameraRenderState
         camera = state
+        Spatial.update(state)
+        Placement.update(state)
         val camera = state.pos
         val controlling = Minecraft.getInstance().gui.screen() as? InteractionScreen
         val stack = context.poseStack()
@@ -34,9 +35,8 @@ object WindowRenderer {
             val h = half / panel.texture.aspect
             stack.pushPose()
             stack.translate(panel.x - camera.x, panel.y - camera.y, panel.z - camera.z)
-            stack.rotate(Axis.YP.rotationDegrees(panel.yaw))
-            stack.rotate(Axis.XP.rotationDegrees(panel.pitch))
-            val focus = if (controlling?.panel === panel) -1 else 0xff000000.toInt()
+            stack.rotate(Spatial.rotation(panel))
+            val focus = if (controlling?.panel === panel || Placement.panel === panel) -1 else 0xff000000.toInt()
             context.submitNodeCollector().submitCustomGeometry(
                 stack, panel.texture.material
             ) { pose, buffer ->

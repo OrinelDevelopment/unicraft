@@ -20,6 +20,13 @@ class WindowTexture(private val slot: Int) {
     val ready get() = resources != null
     val aspect get() = resources?.texture()?.let { it.getWidth(0).toFloat() / it.getHeight(0) } ?: 1f
 
+    fun opaqueAt(u: Double, v: Double): Boolean {
+        val pixels = image ?: return false
+        val x = (u*pixels.width).toInt().coerceIn(0,pixels.width-1)
+        val y = (v*pixels.height).toInt().coerceIn(0,pixels.height-1)
+        return (pixels.getPixelBytes().get(4*(y*pixels.width+x)+3).toInt() and 255) > 8
+    }
+
     fun update(): Boolean {
         val size = NativeBridge.frameSize(slot)
         if (size == 0L) return resources != null

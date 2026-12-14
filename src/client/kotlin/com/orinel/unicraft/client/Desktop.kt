@@ -13,6 +13,7 @@ class Panel(val slot: Int) {
     var z = 0.0
     var yaw = 0f
     var pitch = 0f
+    var roll = 0f
     var width = 2f
     var limit = 1280
     var fps = 30
@@ -20,7 +21,7 @@ class Panel(val slot: Int) {
     var source: Source? = null
         private set
 
-    fun layout() = Layout(x,y,z,yaw,pitch,width,limit,fps)
+    fun layout() = Layout(x,y,z,yaw,pitch,width,limit,fps,roll)
 
     fun place(player: net.minecraft.client.player.LocalPlayer) {
         val center = player.eyePosition.add(player.lookAngle.scale(3.0))
@@ -31,18 +32,19 @@ class Panel(val slot: Int) {
         pitch = -player.xRot
     }
 
-    fun placeNew(player: net.minecraft.client.player.LocalPlayer) {
-        place(player)
-        val centerX = x
-        val centerZ = z
-        val angle = Math.toRadians(yaw.toDouble())
-        for (offset in listOf(0, 1, -1, 2, -2, 3)) {
-            x = centerX + kotlin.math.cos(angle) * offset * 2.15
-            z = centerZ - kotlin.math.sin(angle) * offset * 2.15
-            if (Desktop.panels.none {
-                kotlin.math.abs(it.x-x) < 0.1 && kotlin.math.abs(it.y-y) < 0.1 && kotlin.math.abs(it.z-z) < 0.1
-            }) break
-        }
+    fun restore(saved: Layout) {
+        x = saved.x
+        y = saved.y
+        z = saved.z
+        width = saved.width
+        yaw = saved.yaw
+        pitch = saved.pitch
+        roll = saved.roll
+    }
+
+    fun scaleBy(delta: Double) {
+        val next = (width * Math.pow(1.1,delta)).toFloat()
+        if (next.isFinite()) width = next.coerceAtLeast(0.001f)
     }
 
     fun attach(next: Source): Boolean {
@@ -66,6 +68,7 @@ object Desktop {
     val json = Gson()
 
     fun clear() {
+        Placement.finish(false)
         panels.forEach { it.detach() }
         panels.clear()
         WindowRenderer.clear()

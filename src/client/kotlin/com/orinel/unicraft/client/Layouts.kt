@@ -12,17 +12,18 @@ import java.util.HexFormat
 // Persist only geometry and capture preferences. Window IDs can be reused by macOS.
 data class Layout(
     val x: Double, val y: Double, val z: Double, val yaw: Float, val pitch: Float,
-    val width: Float, val limit: Int, val fps: Int
+    val width: Float, val limit: Int, val fps: Int, val roll: Float = 0f
 ) {
     fun panel(slot: Int): Panel {
-        require(listOf(x,y,z).all { it.isFinite() } && yaw.isFinite() && pitch.isFinite())
+        require(listOf(x,y,z).all { it.isFinite() } && yaw.isFinite() && pitch.isFinite() && roll.isFinite())
         return Panel(slot).also {
             it.x = x
             it.y = y
             it.z = z
             it.yaw = yaw % 360
-            it.pitch = pitch.coerceIn(-90f,90f)
-            it.width = width.coerceIn(0.25f,16f).also { size -> require(size.isFinite()) }
+            it.pitch = pitch % 360
+            it.roll = roll % 360
+            it.width = width.coerceAtLeast(0.001f).also { size -> require(size.isFinite()) }
             it.limit = limit.takeIf { cap -> cap in Desktop.limits } ?: 1280
             it.fps = fps.takeIf { rate -> rate in Desktop.rates } ?: 30
         }
