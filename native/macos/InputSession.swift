@@ -255,6 +255,23 @@ final class InputSession {
     return 1
   }
 
+  // Check only role and geometry. Never read a field's text or selection.
+  private func focusedText(_ stream: CaptureStream, _ u: Double, _ v: Double) -> Int32 {
+    let pid = stream.kind == .window ? stream.pid : keyPid
+    guard pid > 0, let bounds = stream.bounds() else { return 0 }
+    let app = AXUIElementCreateApplication(pid)
+    AXUIElementSetMessagingTimeout(app, 0.04)
+    guard let value = axAttribute(app, kAXFocusedUIElementAttribute),
+      CFGetTypeID(value) == AXUIElementGetTypeID() else { return 0 }
+    let field = value as! AXUIElement
+    let point = CGPoint(x: bounds.minX + u * bounds.width, y: bounds.minY + v * bounds.height)
+    guard let role = axAttribute(field, kAXRoleAttribute) as? String,
+      role == kAXTextFieldRole || role == kAXTextAreaRole || role == kAXComboBoxRole,
+      let rect = axGeometry(field), rect.contains(point)
+    else { return 0 }
+    return 1
+  }
+
   /// 1 delivered, 0 dropped during a transient validation failure, negative ends the session.
   func send(_ slot: Int32, _ kind: Int32, _ x: Double, _ y: Double, _ key: Int32) -> Int32 {
     guard let stream = target, stream === SourceManager.shared.stream(slot) else { return -1 }
@@ -273,6 +290,8 @@ final class InputSession {
     switch kind {
     case 1, 2, 5, 6, 7, 8:
       return pointer(stream, kind, x, y, key)
+    case 9:
+      return focusedText(stream, x, y)
     case 3, 4:
       return keyboard(stream.kind == .window ? stream.pid : keyPid, kind, key)
     default: return -1

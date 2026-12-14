@@ -5,7 +5,14 @@ import org.slf4j.LoggerFactory
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 
-/** Global, user-editable limits. Stored in config/unicraft/settings.json. */
+enum class KeyboardMode {
+    SHORTCUT, TEXT_FIELDS, CLICK;
+
+    fun next() = entries[(ordinal + 1) % entries.size]
+    fun probe(kind: SourceKind) = this == TEXT_FIELDS && kind != SourceKind.VM
+}
+
+/** Global, user-editable preferences. Stored in config/unicraft/settings.json. */
 data class Settings(
     var streams: Int = 8,
     var maxFps: Int = 60,
@@ -15,8 +22,10 @@ data class Settings(
     var vmCpus: Int = 4,
     var vmMemoryGb: Int = 4,
     var vmDiskGb: Int = 32,
+    var keyboardMode: KeyboardMode? = KeyboardMode.SHORTCUT,
 ) {
     fun sanitize() = apply {
+        if (keyboardMode == null) keyboardMode = KeyboardMode.SHORTCUT
         streams = streams.coerceIn(1, Desktop.SLOTS)
         maxFps = maxFps.coerceIn(5, 120)
         maxEdge = maxEdge.coerceIn(640, 7680)

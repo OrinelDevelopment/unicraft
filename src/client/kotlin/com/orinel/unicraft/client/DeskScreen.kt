@@ -261,21 +261,31 @@ class DeskScreen(private var selected: Panel? = null, private var view: View = V
         val s = Settings.current
         fun cycle(values: List<Int>, current: Int) = values[(values.indexOf(current).coerceAtLeast(-1) + 1) % values.size]
         fun line(i: Int, label: String, tip: String, action: () -> Unit) =
-            button(8,30+i*22,w-16,label, tip = tip) { action(); Settings.save(); rebuildWidgets() }
-        line(0,"Simultaneous streams   ${s.streams}","Upper bound for live captures, monitors and VM displays") {
+            button(8,28+i*20,w-16,label, bh = 18, tip = tip) { action(); Settings.save(); rebuildWidgets() }
+        val mode = s.keyboardMode ?: KeyboardMode.SHORTCUT
+        val key = Keys.label(Keys.keyboard)
+        val label = when (mode) {
+            KeyboardMode.SHORTCUT -> key
+            KeyboardMode.TEXT_FIELDS -> "Text fields"
+            KeyboardMode.CLICK -> "On click"
+        }
+        line(0,"Keyboard capture   $label",
+            "Cycle between $key, detected macOS text fields, and any left-click in content (including VMs). Esc releases input.") {
+            s.keyboardMode = mode.next() }
+        line(1,"Simultaneous streams   ${s.streams}","Upper bound for live captures, monitors and VM displays") {
             s.streams = cycle((1..Desktop.SLOTS).toList(), s.streams) }
-        line(1,"Maximum frame rate   ${s.maxFps} fps","Caps every stream") { s.maxFps = cycle(listOf(15,30,60,120), s.maxFps) }
-        line(2,"Maximum capture edge   ${s.maxEdge} px","Caps every stream's longest edge") {
+        line(2,"Maximum frame rate   ${s.maxFps} fps","Caps every stream") { s.maxFps = cycle(listOf(15,30,60,120), s.maxFps) }
+        line(3,"Maximum capture edge   ${s.maxEdge} px","Caps every stream's longest edge") {
             s.maxEdge = cycle(listOf(1280,1920,2560,3840,5120,7680), s.maxEdge) }
-        line(3,"Adaptive quality   ${if (s.adaptive) "on" else "off"}","Lower resolution and rate for distant or hidden panels") {
+        line(4,"Adaptive quality   ${if (s.adaptive) "on" else "off"}","Lower resolution and rate for distant or hidden panels") {
             s.adaptive = !s.adaptive }
-        line(4,"Window frames by default   ${if (s.frames) "on" else "off"}","3D frame, title bar and resize border") {
+        line(5,"Window frames by default   ${if (s.frames) "on" else "off"}","3D frame, title bar and resize border") {
             s.frames = !s.frames }
-        line(5,"VM CPU limit   ${s.vmCpus} cores","Maximum cores a virtual machine may use") {
+        line(6,"VM CPU limit   ${s.vmCpus} cores","Maximum cores a virtual machine may use") {
             s.vmCpus = cycle((1..Runtime.getRuntime().availableProcessors()).toList(), s.vmCpus) }
-        line(6,"VM memory limit   ${s.vmMemoryGb} GB","Maximum memory a virtual machine may use") {
+        line(7,"VM memory limit   ${s.vmMemoryGb} GB","Maximum memory a virtual machine may use") {
             s.vmMemoryGb = cycle(listOf(1,2,4,6,8,12,16,24,32), s.vmMemoryGb) }
-        line(7,"Default VM disk   ${s.vmDiskGb} GB","Sparse disk size proposed for new machines") {
+        line(8,"Default VM disk   ${s.vmDiskGb} GB","Sparse disk size proposed for new machines") {
             s.vmDiskGb = cycle(listOf(8,16,32,64,128), s.vmDiskGb) }
     }
 

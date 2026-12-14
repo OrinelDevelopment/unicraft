@@ -37,9 +37,17 @@ Panels have an optional 3D frame with a title bar:
 
 ### Direct control
 
-Aim at a live panel and **left-click, right-click or scroll**. The cursor moves freely over the world. You can drag and select text while movement keys, chat and other Minecraft bindings remain available. Hold Shift while scrolling from the world to change hotbar slots over a panel. Shift + right-click on a monitor keeps its block controls accessible.
+Aim at a live panel and **left-click, right-click or scroll**. The cursor moves freely over the world. By default, you can drag and select text while movement keys, chat and other Minecraft bindings remain available. Hold Shift while scrolling from the world to change hotbar slots over a panel. Shift + right-click on a monitor keeps its block controls accessible.
 
-- **Ctrl+T** captures the keyboard for the panel under the pointer or crosshair. A small indicator appears in the upper right. Rebind the letter under Controls → Unicraft → Capture window keyboard. Ctrl stays required. Plain T opens chat outside capture.
+Open **U → Settings → Keyboard capture** to cycle through three saved modes.
+
+| Mode | When typing goes to the panel |
+| --- | --- |
+| Ctrl+T (default) | Press the configured shortcut. |
+| Text fields | Left-click a macOS field, text area or combo box that reports focus at the clicked position. Only the role and bounds are checked. Use the shortcut if an app does not expose its fields or for a VM. |
+| On click | Left-click inside any panel’s content, including a VM. Scrolling, dragging the frame and resizing do not start keyboard capture. |
+
+- **Ctrl+T** captures the keyboard for the panel under the pointer or crosshair. A small indicator appears in the upper right. Rebind the letter under Controls → Unicraft → Capture window keyboard. The shortcut always uses Ctrl and remains available in automatic modes. Plain T opens chat outside capture.
 - **Esc** releases input and restores mouse look. During capture, Shift+Esc sends Escape to the target. **Ctrl+I** retains full control and also exits an existing session.
 - The first click or scroll goes directly to the target when macOS permits it. On a display, click a window to select the keyboard destination. The real cursor stays in place.
 - Clicking another panel starts a mouse-only session. Dragging past an edge stays captured by the original panel. Cross-app file transfers are unsupported.

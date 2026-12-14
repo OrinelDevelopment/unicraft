@@ -17,6 +17,7 @@ import kotlin.math.roundToInt
 /** Routes input to the right backend for a panel's source kind. */
 object PanelInput {
     const val BEGIN = 0; const val END = -1; const val LEFT = 1; const val RIGHT = 2; const val TEXT = 3
+    const val TEXT_FOCUS = 9
     const val KEY = 4; const val DRAG = 5; const val UP = 6; const val SCROLL = 7; const val MOVE = 8
 
     fun send(panel: Panel, kind: Int, u: Double = 0.0, v: Double = 0.0, key: Int = 0): Int =
@@ -104,11 +105,41 @@ class InteractionScreen private constructor(val panel: Panel, private val captur
     private val captureKeys = CaptureKeys()
     val keyboardCaptured get() = captureKeys.active
 
-    private fun capture() {
+    private var probeHit: SurfaceHit? = null
+    private var probesLeft = 0
+    private var detectedText = false
+
+    private fun capture(detected: Boolean = false) {
+        probeHit = null
         if (keyboardCaptured || result != 1 || !valid()) return
         KeyMapping.releaseAll()
+        detectedText = detected
         captureKeys.begin()
         minecraft.textInputManager().startTextInput(this)
+    }
+
+    private fun contentPressed(point: SurfaceHit) {
+        val mode = Settings.current.keyboardMode ?: KeyboardMode.SHORTCUT
+        if (mode == KeyboardMode.CLICK) capture()
+        if (!mode.probe(panel.kind) || (keyboardCaptured && !detectedText)) return
+        if (detectedText) {
+            // Native key events are paired taps. Manual capture stays active until Esc.
+            minecraft.textInputManager().stopTextInput(this)
+            captureKeys.end()
+            detectedText = false
+            shortcut = false
+        }
+        // AppKit processes posted clicks asynchronously. Limit queries to two ticks per click.
+        probeHit = point
+        probesLeft = 2
+    }
+
+    private fun checkTextFocus() {
+        val point = probeHit ?: return
+        if (--probesLeft <= 0) probeHit = null
+        val code = PanelInput.send(panel, PanelInput.TEXT_FOCUS, point.u, point.v)
+        if (code == 1) capture(true)
+        if (code < 0) { result = code; probeHit = null }
     }
 
     override fun init() {
@@ -122,6 +153,7 @@ class InteractionScreen private constructor(val panel: Panel, private val captur
             if (action == 1) onClose()
             return true
         }
+        if (probeHit != null && !Keys.isKeyboard(event) && valid()) checkTextFocus()
         if (keyboardCaptured) return false
         if (!Keys.isKeyboard(event)) return Keys.handle(event, action != 1)
         if (action == 1) {
@@ -170,7 +202,10 @@ class InteractionScreen private constructor(val panel: Panel, private val captur
     }
 
     override fun tick() {
-        if (result == 1 && valid()) return
+        if (result == 1 && valid()) {
+            checkTextFocus()
+            if (result == 1) return
+        }
         val reason = NativeBridge.stopReason(panel.slot)
         log.info("Window control ended (result {}, active {}, status {}, stop {})",
             result, minecraft.isWindowActive, NativeBridge.status(panel.slot), reason)
@@ -185,12 +220,13 @@ class InteractionScreen private constructor(val panel: Panel, private val captur
         Placement.hint(message)
     }
 
-    private fun send(kind: Int, key: Int, hit: SurfaceHit? = null) {
-        if (result != 1) return
-        if (!valid()) { onClose(); return }
+    private fun send(kind: Int, key: Int, hit: SurfaceHit? = null): Boolean {
+        if (result != 1) return false
+        if (!valid()) { onClose(); return false }
         val code = PanelInput.send(panel, kind, hit?.u ?: 0.0, hit?.v ?: 0.0, key)
         // 0: dropped during a brief validation failure (AX timeout, window animation).
         if (code < 0) { result = code; tick() }
+        return code == 1
     }
 
     private fun ray(x: Double, y: Double) = Spatial.ray(x/width, y/height)
@@ -242,6 +278,7 @@ class InteractionScreen private constructor(val panel: Panel, private val captur
 
     private fun beginPress(point: SurfaceHit, ray: Ray, event: MouseButtonEvent, doubleClick: Boolean): Boolean {
         if (result != 1) return true
+        probeHit = null
         panel.raise()
         if (event.isLeftMouse && point.region == Region.BUTTON) { button(point.button); return true }
         held = event.button()
@@ -263,7 +300,8 @@ class InteractionScreen private constructor(val panel: Panel, private val captur
             }
             else -> {
                 gesture = Gesture.CONTENT
-                send(if (event.isLeftMouse) PanelInput.LEFT else PanelInput.RIGHT,if (doubleClick) 2 else 1,point)
+                val button = if (event.isLeftMouse) PanelInput.LEFT else PanelInput.RIGHT
+                if (send(button, if (doubleClick) 2 else 1, point) && event.isLeftMouse) contentPressed(point)
             }
         }
         return true
